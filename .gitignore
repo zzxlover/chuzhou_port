@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+release/
+dist/electron/
+dist/*.zip
+test-output/
+test-output*
+scripts_tmp_*
+*.blend1
+docs/_scratch/
