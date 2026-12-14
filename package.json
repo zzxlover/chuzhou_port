@@ -6,10 +6,13 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "start:open": "node server.js --open",
     "build": "node scripts/build.mjs",
     "test": "node tests/run-tests.mjs",
     "test:ui": "node tests/ui-smoke.mjs",
-    "package:standalone": "node scripts/package-standalone.mjs"
+    "package:standalone": "node scripts/package-standalone.mjs",
+    "package:release": "node scripts/package-release.mjs",
+    "package": "node scripts/build.mjs && node scripts/package-standalone.mjs && node scripts/package-release.mjs"
   },
   "dependencies": {
     "three": "0.160.0"
