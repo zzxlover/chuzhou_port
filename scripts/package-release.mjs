@@ -25,7 +25,7 @@ await ensure(path.join(root, "README.md"), "请先编写 README.md");
 console.log("[release] staging XZPORT-v1.0 …");
 await fs.rm(stage, { recursive: true, force: true });
 await fs.mkdir(path.join(stage, "runtime"), { recursive: true });
-await fs.mkdir(path.join(stage, "screenshots"), { recursive: true });
+await fs.mkdir(path.join(stage, "docs", "screenshots"), { recursive: true });
 
 await fs.copyFile(path.join(root, "index.html"), path.join(stage, "index.html"));
 await fs.copyFile(path.join(root, "server.js"), path.join(stage, "server.js"));
@@ -35,7 +35,7 @@ await fs.cp(path.join(root, "app"), path.join(stage, "app"), { recursive: true }
 await fs.cp(path.join(root, "assets"), path.join(stage, "assets"), { recursive: true });
 for (const f of ["01-overview.jpg", "02-chat-reassign.jpg", "03-bill.jpg", "04-loader-inspector.jpg", "05-ai-settings.jpg", "06-quay.jpg", "06-rail.jpg", "06-containers.jpg", "08-dusk.jpg"]) {
   const src = path.join(root, "docs", "screenshots", f);
-  if (existsSync(src)) await fs.copyFile(src, path.join(stage, "screenshots", f));
+  if (existsSync(src)) await fs.copyFile(src, path.join(stage, "docs", "screenshots", f));
 }
 if (existsSync(nodeExe)) {
   await fs.copyFile(nodeExe, path.join(stage, "runtime", "node.exe"));
@@ -110,7 +110,7 @@ console.log("[release] staging offline lightweight package …");
 const lightRoot = path.join(release, "light");
 const lightFolder = path.join(lightRoot, "XZPORT-v1.0-offline");
 await fs.rm(lightRoot, { recursive: true, force: true });
-await fs.mkdir(path.join(lightFolder, "screenshots"), { recursive: true });
+await fs.mkdir(path.join(lightFolder, "docs", "screenshots"), { recursive: true });
 await fs.copyFile(offlineSrc, path.join(lightFolder, "offline.html"));
 await fs.copyFile(path.join(root, "README.md"), path.join(lightFolder, "README.md"));
 await fs.writeFile(
@@ -126,9 +126,9 @@ await fs.writeFile(
 `,
   "utf8",
 );
-for (const f of ["01-overview.jpg", "02-chat-reassign.jpg", "03-bill.jpg", "06-quay.jpg", "06-containers.jpg", "08-dusk.jpg"]) {
+for (const f of ["01-overview.jpg", "02-chat-reassign.jpg", "03-bill.jpg", "04-loader-inspector.jpg", "05-ai-settings.jpg", "06-quay.jpg", "06-rail.jpg", "06-containers.jpg", "08-dusk.jpg"]) {
   const src = path.join(root, "docs", "screenshots", f);
-  if (existsSync(src)) await fs.copyFile(src, path.join(lightFolder, "screenshots", f));
+  if (existsSync(src)) await fs.copyFile(src, path.join(lightFolder, "docs", "screenshots", f));
 }
 const lightZip = path.join(release, "徐州港数字运营中枢-v1.0-轻量离线版.zip");
 await zipFolder(lightFolder, lightZip, lightRoot, path.basename(lightFolder));

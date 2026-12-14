@@ -182,7 +182,7 @@ function notePerformance(fps) {
   if (state.perfSamples.length < 7) return;
   const avg = state.perfSamples.reduce((a, b) => a + b, 0) / state.perfSamples.length;
   state.perfSamples = [];
-  if (avg < 21) {
+  if (avg < 26) {
     state.autoQuality = true;
     state.scene.setQuality("low");
     const qb = $("btn-quality");
