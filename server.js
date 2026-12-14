@@ -4,6 +4,7 @@ import http from "node:http";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
+import { spawn } from "node:child_process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -208,13 +209,42 @@ export function startServer({ port = Number(process.env.PORT) || 8765, root = __
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 if (isMain) {
-  const port = Number(process.argv[2]) || Number(process.env.PORT) || 8765;
-  startServer({ port })
-    .then(({ url }) => {
+  const args = process.argv.slice(2);
+  const open = args.includes("--open");
+  const portArg = args.find((a) => /^\d+$/.test(a));
+  const basePort = Number(portArg) || Number(process.env.PORT) || 8765;
+  (async () => {
+    let started = null;
+    let lastErr = null;
+    for (let i = 0; i < 20 && !started; i++) {
+      try {
+        started = await startServer({ port: basePort + i });
+      } catch (err) {
+        lastErr = err;
+        if (err?.code !== "EADDRINUSE") throw err;
+      }
+    }
+    if (!started) throw lastErr || new Error("没有可用端口");
+    const { url, port } = started;
+    if (url) {
       console.log(`\n  徐州港数字运营中枢 已启动\n  ${url}\n  浏览器打开上面的地址即可。Ctrl+C 结束。\n`);
-    })
-    .catch((err) => {
-      console.error("启动失败:", err.message);
-      process.exit(1);
-    });
+      if (port !== basePort) console.log(`  （${basePort} 端口被占用，已自动改用 ${port}）\n`);
+      if (open) {
+        try {
+          if (process.platform === "win32") {
+            spawn("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
+          } else if (process.platform === "darwin") {
+            spawn("open", [url], { detached: true, stdio: "ignore" }).unref();
+          } else {
+            spawn("xdg-open", [url], { detached: true, stdio: "ignore" }).unref();
+          }
+        } catch (e) {
+          console.log("自动打开浏览器失败，请手动打开上面的网址。", e.message);
+        }
+      }
+    }
+  })().catch((err) => {
+    console.error("启动失败:", err && err.message ? err.message : err);
+    process.exit(1);
+  });
 }

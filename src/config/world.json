@@ -1,0 +1,505 @@
+{
+  "project": "徐州港顺堤河作业区一期 · 数字运营中枢",
+  "coordinate_system": {
+    "unit": "m",
+    "x": "east along quay (site u)",
+    "z": "three.js z = site v (inland positive, water at negative z)",
+    "ground_y": 0,
+    "road_y": 0.035,
+    "rail_y": 0.44,
+    "water_y": -1.4,
+    "site_v_to_z": 1
+  },
+  "quay": {
+    "x0": 0,
+    "x1": 1050,
+    "front_v": 0,
+    "width_v": 40
+  },
+  "berths": [
+    {
+      "id": "B1",
+      "x": 80,
+      "v": 0,
+      "ship_v": -11
+    },
+    {
+      "id": "B2",
+      "x": 160,
+      "v": 0,
+      "ship_v": -11
+    },
+    {
+      "id": "B3",
+      "x": 240,
+      "v": 0,
+      "ship_v": -11
+    },
+    {
+      "id": "B4",
+      "x": 320,
+      "v": 0,
+      "ship_v": -11
+    },
+    {
+      "id": "B5",
+      "x": 400,
+      "v": 0,
+      "ship_v": -11
+    },
+    {
+      "id": "B6",
+      "x": 480,
+      "v": 0,
+      "ship_v": -11
+    },
+    {
+      "id": "B7",
+      "x": 560,
+      "v": 0,
+      "ship_v": -11
+    },
+    {
+      "id": "B8",
+      "x": 640,
+      "v": 0,
+      "ship_v": -11
+    },
+    {
+      "id": "B9",
+      "x": 720,
+      "v": 0,
+      "ship_v": -11
+    }
+  ],
+  "layberths": [
+    {
+      "id": "L1",
+      "x": 800,
+      "v": 0
+    },
+    {
+      "id": "L2",
+      "x": 880,
+      "v": 0
+    },
+    {
+      "id": "L3",
+      "x": 960,
+      "v": 0
+    }
+  ],
+  "ship": {
+    "center_v": -11,
+    "length": 72,
+    "beam": 13.2,
+    "water_y": -1.4,
+    "model": "ship.glb"
+  },
+  "loaders": [
+    {
+      "id": "L1",
+      "home_x": 160,
+      "rail_v": 15,
+      "y": 0.145,
+      "zones": [
+        "B1",
+        "B2",
+        "B3"
+      ],
+      "model": "shiploader.glb"
+    },
+    {
+      "id": "L2",
+      "home_x": 360,
+      "rail_v": 15,
+      "y": 0.145,
+      "zones": [
+        "B4",
+        "B5"
+      ],
+      "model": "shiploader.glb"
+    },
+    {
+      "id": "L3",
+      "home_x": 560,
+      "rail_v": 15,
+      "y": 0.145,
+      "zones": [
+        "B6",
+        "B7"
+      ],
+      "model": "shiploader.glb"
+    },
+    {
+      "id": "L4",
+      "home_x": 760,
+      "rail_v": 15,
+      "y": 0.145,
+      "zones": [
+        "B8",
+        "B9"
+      ],
+      "model": "shiploader.glb"
+    }
+  ],
+  "loader_travel_x": [
+    50,
+    1000
+  ],
+  "stackers": [
+    {
+      "id": "D1",
+      "home_x": 300,
+      "v": 241.65,
+      "y": 0.16,
+      "yards": [
+        "Y1",
+        "Y2"
+      ],
+      "model": "stacker.glb"
+    },
+    {
+      "id": "D2",
+      "home_x": 520,
+      "v": 352.95,
+      "y": 0.16,
+      "yards": [
+        "Y3",
+        "Y4"
+      ],
+      "model": "stacker.glb"
+    },
+    {
+      "id": "D3",
+      "home_x": 760,
+      "v": 464.25,
+      "y": 0.16,
+      "yards": [
+        "Y5",
+        "Y6"
+      ],
+      "model": "stacker.glb"
+    },
+    {
+      "id": "D4",
+      "home_x": 480,
+      "v": 575.55,
+      "y": 0.16,
+      "yards": [
+        "Y7",
+        "Y8"
+      ],
+      "model": "stacker.glb"
+    },
+    {
+      "id": "D5",
+      "home_x": 820,
+      "v": 686.8499999999999,
+      "y": 0.16,
+      "yards": [
+        "Y9",
+        "Y10"
+      ],
+      "model": "stacker.glb"
+    }
+  ],
+  "stacker_travel_x": [
+    50,
+    1000
+  ],
+  "gantries": [
+    {
+      "id": "G1",
+      "home_x": 800,
+      "v": 120,
+      "y": 0.16,
+      "model": "gantry.glb"
+    },
+    {
+      "id": "G2",
+      "home_x": 880,
+      "v": 120,
+      "y": 0.16,
+      "model": "gantry.glb"
+    }
+  ],
+  "gantry_travel_x": [
+    760,
+    915
+  ],
+  "container_yard": {
+    "u0": 735,
+    "u1": 932,
+    "v0": 62,
+    "v1": 168.5
+  },
+  "yard": {
+    "v0": 186,
+    "v1": 742.5,
+    "strip_width": 55.65,
+    "strips": [
+      {
+        "id": "Y1",
+        "v0": 186,
+        "v1": 241.65,
+        "v_mid": 213.825
+      },
+      {
+        "id": "Y2",
+        "v0": 241.65,
+        "v1": 297.3,
+        "v_mid": 269.475
+      },
+      {
+        "id": "Y3",
+        "v0": 297.3,
+        "v1": 352.95,
+        "v_mid": 325.125
+      },
+      {
+        "id": "Y4",
+        "v0": 352.95,
+        "v1": 408.6,
+        "v_mid": 380.775
+      },
+      {
+        "id": "Y5",
+        "v0": 408.6,
+        "v1": 464.25,
+        "v_mid": 436.425
+      },
+      {
+        "id": "Y6",
+        "v0": 464.25,
+        "v1": 519.9,
+        "v_mid": 492.075
+      },
+      {
+        "id": "Y7",
+        "v0": 519.9,
+        "v1": 575.55,
+        "v_mid": 547.7249999999999
+      },
+      {
+        "id": "Y8",
+        "v0": 575.55,
+        "v1": 631.2,
+        "v_mid": 603.375
+      },
+      {
+        "id": "Y9",
+        "v0": 631.2,
+        "v1": 686.8499999999999,
+        "v_mid": 659.025
+      },
+      {
+        "id": "Y10",
+        "v0": 686.8499999999999,
+        "v1": 742.5,
+        "v_mid": 714.675
+      }
+    ],
+    "pile_blocks_u": [
+      [
+        25,
+        165
+      ],
+      [
+        250,
+        430
+      ],
+      [
+        500,
+        685
+      ],
+      [
+        750,
+        925
+      ]
+    ]
+  },
+  "hoppers": [
+    {
+      "id": "H1",
+      "line_x": 210,
+      "lane_x": 194,
+      "v": 58,
+      "line": "P1"
+    },
+    {
+      "id": "H2",
+      "line_x": 465,
+      "lane_x": 449,
+      "v": 58,
+      "line": "P2"
+    },
+    {
+      "id": "H3",
+      "line_x": 720,
+      "lane_x": 704,
+      "v": 58,
+      "line": "P3"
+    },
+    {
+      "id": "H4",
+      "line_x": 960,
+      "lane_x": 944,
+      "v": 58,
+      "line": "P4"
+    }
+  ],
+  "lines": [
+    {
+      "id": "P1",
+      "x": 210,
+      "conveyor_height": 13
+    },
+    {
+      "id": "P2",
+      "x": 465,
+      "conveyor_height": 13
+    },
+    {
+      "id": "P3",
+      "x": 720,
+      "conveyor_height": 13
+    },
+    {
+      "id": "P4",
+      "x": 960,
+      "conveyor_height": 13
+    }
+  ],
+  "rail": {
+    "tracks_v": [
+      752,
+      770,
+      788,
+      806
+    ],
+    "use_track_v": 770,
+    "dumper_x": 528,
+    "train_stop_center_x": 516.5,
+    "rail_y": 0.44,
+    "train_model": "train.glb",
+    "train_length": 90.1,
+    "entry_west_x": -700,
+    "exit_east_x": 1500
+  },
+  "gate": {
+    "v": 1164,
+    "weigh_v": 1150,
+    "lane_in_x": 647.5,
+    "lane_out_x": 657.5,
+    "island_x": 652.5,
+    "entry_road_v0": 1132,
+    "entry_road_v1": 1450
+  },
+  "workers": {
+    "home": {
+      "quay_office": [
+        392,
+        49
+      ],
+      "control_center": [
+        1002.5,
+        900.5
+      ],
+      "gate": [
+        690,
+        1155
+      ],
+      "station": [
+        528,
+        786
+      ]
+    }
+  },
+  "cameras": {
+    "overview": {
+      "pos": [
+        1050,
+        470,
+        -980
+      ],
+      "target": [
+        470,
+        0,
+        320
+      ]
+    },
+    "quay": {
+      "pos": [
+        350,
+        80,
+        -205
+      ],
+      "target": [
+        440,
+        6,
+        28
+      ]
+    },
+    "yard": {
+      "pos": [
+        280,
+        250,
+        -320
+      ],
+      "target": [
+        500,
+        0,
+        460
+      ]
+    },
+    "rail": {
+      "pos": [
+        80,
+        58,
+        745
+      ],
+      "target": [
+        520,
+        10,
+        774
+      ]
+    },
+    "gate": {
+      "pos": [
+        800,
+        48,
+        1310
+      ],
+      "target": [
+        650,
+        6,
+        1165
+      ]
+    },
+    "campus": {
+      "pos": [
+        1280,
+        210,
+        1390
+      ],
+      "target": [
+        820,
+        10,
+        970
+      ]
+    },
+    "containers": {
+      "pos": [
+        905,
+        120,
+        245
+      ],
+      "target": [
+        840,
+        5,
+        122
+      ]
+    }
+  }
+}

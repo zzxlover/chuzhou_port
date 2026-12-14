@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050c14" />
+    <title>徐州港 · 顺堤河作业区 | 数字运营中枢</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2307131f'/%3E%3Cpath d='M14 17h10l8 13 8-13h10L36 39v10H28V39L14 17z' fill='%2362e6ff'/%3E%3Cpath d='M48 17h8l-6 12-4-7z' fill='%23ff9c4a'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./app/app.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D viewport -->
+      <div id="viewport">
+        <div id="canvas-container"></div>
+        <div id="label-layer"></div>
+        <div class="viewport-vignette"></div>
+        <div class="viewport-scanlines"></div>
+        <div class="hud-corner tl"></div>
+        <div class="hud-corner tr"></div>
+        <div class="hud-corner bl"></div>
+        <div class="hud-corner br"></div>
+        <div id="viewport-caption">
+          <span class="vp-dot"></span>
+          <span>XZPORT DIGITAL TWIN</span>
+          <span class="vp-sep">/</span>
+          <span id="vp-status">实时仿真</span>
+        </div>
+      </div>
+
+      <!-- top command bar -->
+      <header id="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="42" height="42">
+              <defs>
+                <linearGradient id="bm" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#7af2ff" />
+                  <stop offset="1" stop-color="#1a86d9" />
+                </linearGradient>
+              </defs>
+              <path d="M24 3 43 14v20L24 45 5 34V14Z" fill="none" stroke="url(#bm)" stroke-width="1.6" />
+              <path d="M16 15h5l3 7 3-7h5l-6 12v6h-4v-6z" fill="#8ef4ff" />
+              <path d="M11 36c4-2 7-2 11 0s7 2 11 0 5-2 7-1" fill="none" stroke="#ffa458" stroke-width="1.7" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <div class="brand-title">徐州港 <i>·</i> 顺堤河作业区</div>
+            <div class="brand-sub">XUZHOU PORT / SUNDI RIVER TERMINAL <span>· 数字运营中枢 v1.0</span></div>
+          </div>
+        </div>
+
+        <div class="top-center">
+          <div class="clock-block">
+            <div class="clock-meta"><span class="tick-dot"></span> SIM CLOCK <span id="sim-shift">早班</span></div>
+            <div class="clock-main"><span id="sim-clock">08:00:00</span><span id="sim-speed-label">×4</span></div>
+          </div>
+          <div class="speed-group" id="speed-group" title="仿真速度">
+            <button data-speed="1">1×</button>
+            <button data-speed="2">2×</button>
+            <button data-speed="4" class="active">4×</button>
+            <button data-speed="8">8×</button>
+            <button data-speed="20">20×</button>
+            <button data-speed="60">60×</button>
+          </div>
+          <button id="btn-pause" class="btn-icon" title="暂停 / 继续 (空格)">
+            <span class="pause-glyph" id="pause-glyph">❚❚</span><span id="pause-label">暂停</span>
+          </button>
+        </div>
+
+        <div class="top-right">
+          <div class="perf-chip"><span class="dot green"></span><span id="fps">-- FPS</span></div>
+          <div class="time-group" id="time-group" title="光照场景">
+            <button data-time="day" class="active">白昼</button>
+            <button data-time="dusk">黄昏</button>
+            <button data-time="night">夜间</button>
+          </div>
+          <button id="btn-quality" class="btn-ghost" title="画质模式">画质 · 高</button>
+          <button id="btn-settings" class="btn-ghost"><span class="key-dot"></span>API 设置</button>
+          <button id="btn-fullscreen" class="btn-ghost" title="全屏">⛶</button>
+        </div>
+      </header>
+
+      <!-- left rail -->
+      <aside id="left-panel" class="panel">
+        <div class="panel-head">
+          <div><span class="panel-kicker">LIVE OPERATIONS</span><h2>运营总览</h2></div>
+          <div class="panel-head-right"><span class="pulse-dot"></span>LIVE</div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">在港船舶</div>
+            <div class="kpi-value"><span id="kpi-ships">0</span><small>艘</small></div>
+            <div class="kpi-foot"><span id="kpi-ships-sub">装船 0 · 锚泊 0</span></div>
+          </div>
+          <div class="kpi-card accent">
+            <div class="kpi-label">装船平均进度</div>
+            <div class="kpi-value"><span id="kpi-progress">0</span><small>%</small></div>
+            <div class="kpi-foot"><span id="kpi-progress-sub">装船机作业 0 台</span></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">今日装船量</div>
+            <div class="kpi-value"><span id="kpi-loaded">0</span><small>t</small></div>
+            <div class="kpi-foot"><span>已累计装载</span></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">堆场库存</div>
+            <div class="kpi-value"><span id="kpi-stock">0</span><small>t</small></div>
+            <div class="kpi-foot"><span>10 个煤炭堆场</span></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">卡车在场</div>
+            <div class="kpi-value"><span id="kpi-trucks">0</span><small>辆</small></div>
+            <div class="kpi-foot"><span id="kpi-trucks-sub">已出场 0 / 计划 0</span></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">作业栈深度</div>
+            <div class="kpi-value"><span id="kpi-stack">0</span><small>项</small></div>
+            <div class="kpi-foot"><span>LIFO 调度队列</span></div>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h3>船舶计划与动态</h3>
+          <span class="mini-tag">AUTO PLAN</span>
+        </div>
+        <div id="ship-list" class="scroll-list ship-list"></div>
+
+        <div class="left-foot">
+          <div class="legend-row"><span class="legend-dot loading"></span>装船中 <span class="legend-dot berthed"></span>靠泊 <span class="legend-dot inbound"></span>进港/待泊 <span class="legend-dot planned"></span>计划</div>
+          <div class="live-ticker"><span class="ticker-tag">最新</span><span id="left-latest">等待调度事件…</span></div>
+        </div>
+      </aside>
+
+      <!-- right rail -->
+      <aside id="right-panel" class="panel">
+        <div class="panel-head">
+          <div><span class="panel-kicker">DISPATCH COPILOT</span><h2>智能调度</h2></div>
+          <div class="ai-badge" id="ai-mode-badge"><span class="ai-orb"></span><span id="ai-badge-text">规则引擎 + DeepSeek Flash</span></div>
+        </div>
+        <div class="tabs" id="right-tabs">
+          <button class="tab-btn active" data-tab="chat"><span>01</span>调度对话</button>
+          <button class="tab-btn" data-tab="bill"><span>02</span>标准账单</button>
+          <button class="tab-btn" data-tab="yard"><span>03</span>堆场 · 设备</button>
+        </div>
+
+        <section id="tab-chat" class="tab-pane active">
+          <div class="ai-strip">
+            <div class="ai-strip-left">
+              <span class="signal-bars"><i></i><i></i><i></i><i></i></span>
+              <div>
+                <div class="ai-strip-title" id="ai-strip-title">DeepSeek Flash 在线协同调度</div>
+                <div class="ai-strip-sub" id="ai-strip-sub">规则引擎先行 · 大模型理解事件 · 人工可随时干预</div>
+              </div>
+            </div>
+            <button class="btn-mini" id="btn-open-settings-2">配置</button>
+          </div>
+          <div id="chat-messages" class="chat-messages"></div>
+          <div class="chat-hints" id="chat-hints"></div>
+          <div class="chat-input-row">
+            <textarea id="chat-input" rows="1" placeholder="告诉我现场发生了什么，例如：把 Y3 的煤给 2 号船 / 3号船晚到5分钟 / 暂停1号船装船…" spellcheck="false"></textarea>
+            <button id="chat-send" class="btn-send" title="发送 (Enter)">
+              <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 11.5 21 3l-7.5 18-3.4-7.1L3 11.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <section id="tab-bill" class="tab-pane">
+          <div class="bill-head">
+            <div>
+              <div class="pane-title">标准作业账单</div>
+              <div class="pane-sub">JSON 格式说明车辆/船舶/列车到场时刻、煤种与吨位，提交后自动排程。</div>
+            </div>
+            <label class="btn-mini file-btn">导入文件<input id="bill-file" type="file" accept=".json,application/json" /></label>
+          </div>
+          <div class="bill-actions">
+            <button id="bill-load-sample" class="btn-mini">载入示例账单</button>
+            <button id="bill-clear" class="btn-mini">清空</button>
+            <span class="bill-format-tag">schema: ships / trucks / trains</span>
+          </div>
+          <textarea id="bill-textarea" class="code-area" spellcheck="false" placeholder='{
+  "title": "临时追加作业",
+  "ships": [
+    { "id": "SHIP-08", "name": "苏徐货 1518", "alias": "8号船", "arrive": "08:02:40", "tons": 1000, "coalType": "动力煤" }
+  ],
+  "trucks": [
+    { "id": "TRK-15", "plate": "苏C·Q318", "arrive": "08:01:05", "tons": 35, "coalType": "动力煤" }
+  ],
+  "trains": []
+}'></textarea>
+          <button id="bill-submit" class="btn-primary">解析并自动排程 <span>→</span></button>
+          <div id="bill-result" class="bill-result empty">等待提交账单。提交后，系统会按「进场 → 排队 → 卸煤 → 装船 → 出场」生成车队、泊位、装船机与人员计划。</div>
+          <div class="bill-schema">
+            <div><b>ships</b><span>id / name / alias / arrive / tons / coalType / berth(可选)</span></div>
+            <div><b>trucks</b><span>id / plate / arrive / tons / coalType / target(可选 Y3 或船号)</span></div>
+            <div><b>trains</b><span>id / arrive / tons / coalType / target(可选堆场)</span></div>
+          </div>
+        </section>
+
+        <section id="tab-yard" class="tab-pane">
+          <div class="pane-title">堆场库存 <span class="title-en">YARD INVENTORY</span></div>
+          <div id="yard-list" class="yard-list"></div>
+          <div class="pane-title equip-title">港口设备 <span class="title-en">EQUIPMENT</span></div>
+          <div id="equipment-list" class="equipment-list"></div>
+        </section>
+      </aside>
+
+      <!-- bottom control bar -->
+      <footer id="bottombar">
+        <div class="cam-group" id="cam-group">
+          <span class="bar-label">CAM</span>
+          <button data-camera="overview" class="active">全景</button>
+          <button data-camera="quay">码头</button>
+          <button data-camera="yard">堆场</button>
+          <button data-camera="rail">铁路</button>
+          <button data-camera="gate">闸口</button>
+          <button data-camera="campus">园区</button>
+          <button data-camera="containers">集装箱</button>
+        </div>
+        <div class="bar-actions">
+          <button id="btn-autorotate" class="btn-bar">环绕</button>
+          <button id="btn-reset" class="btn-bar danger">重置场景</button>
+        </div>
+        <div class="ticker-wrap">
+          <span class="ticker-label">EVENT STREAM</span>
+          <div class="ticker-viewport"><div id="log-ticker" class="ticker-track">系统就绪。</div></div>
+        </div>
+        <div class="stats-chip" title="渲染统计"><span id="stat-info">MESH 0 · TRI 0</span></div>
+      </footer>
+
+      <!-- object inspector -->
+      <section id="inspector" class="panel inspector hidden">
+        <div class="inspector-head">
+          <div><span class="panel-kicker" id="inspector-kicker">OBJECT INSPECTOR</span><h3 id="inspector-title">对象</h3></div>
+          <div class="inspector-actions">
+            <button id="inspector-focus" class="btn-mini">定位</button>
+            <button id="inspector-close" class="btn-close">×</button>
+          </div>
+        </div>
+        <div id="inspector-body" class="inspector-body"></div>
+      </section>
+
+      <!-- settings modal -->
+      <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-card panel">
+          <div class="panel-head">
+            <div><span class="panel-kicker">EXTERNAL INTELLIGENCE</span><h2>AI 接入设置</h2></div>
+            <button id="settings-close" class="btn-close">×</button>
+          </div>
+          <div class="settings-body">
+            <div class="settings-note">
+              <div class="note-title">DeepSeek Flash 协同调度</div>
+              <p>不填 Key 时，系统仍以本地规则引擎 + 栈式调度算法运行。填写 Key 后，聊天事件由 DeepSeek Flash 理解并返回结构化调度动作，由本软件安全地执行。Key 只保存在当前浏览器。</p>
+            </div>
+            <label class="switch-row"><span><b>启用 AI 协同调度</b><small>关闭后聊天只走本地规则引擎</small></span><input id="ai-enabled" type="checkbox" checked /><i></i></label>
+            <div class="field-grid">
+              <label class="field"><span>API Key</span><input id="ai-key" type="password" placeholder="sk-..." autocomplete="off" /></label>
+              <label class="field"><span>模型 Model</span><input id="ai-model" type="text" value="deepseek-flash" /></label>
+              <label class="field"><span>Base URL</span><input id="ai-baseurl" type="text" value="https://api.deepseek.com" /></label>
+            </div>
+            <div class="env-status" id="settings-env-status">正在检查本地代理与服务器密钥…</div>
+            <label class="switch-row small"><span><b>AI 自动巡检</b><small>每 60 秒由 DeepSeek 判断一次，必要时自动采取措施（消耗 API 额度）</small></span><input id="ai-autopilot" type="checkbox" /><i></i></label>
+            <div class="test-row">
+              <button id="btn-ai-test" class="btn-ghost">测试连接</button>
+              <span id="ai-test-result" class="test-result"></span>
+            </div>
+            <div class="settings-foot">
+              <button id="btn-settings-cancel" class="btn-ghost">取消</button>
+              <button id="btn-settings-save" class="btn-primary">保存设置</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast-container"></div>
+
+      <!-- loading screen -->
+      <div id="loading-overlay">
+        <div class="loading-inner">
+          <div class="loading-mark">
+            <svg viewBox="0 0 120 120" width="120" height="120">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(95,232,255,.18)" stroke-width="1" />
+              <circle cx="60" cy="60" r="40" fill="none" stroke="rgba(95,232,255,.45)" stroke-width="1" stroke-dasharray="3 9" class="spin-slow" />
+              <circle cx="60" cy="60" r="28" fill="none" stroke="#5fe8ff" stroke-width="1.6" stroke-dasharray="74 102" class="spin-fast" />
+              <path d="M44 43h10l6 14 6-14h10l-12 25v13h-8V68z" fill="#9af5ff" />
+            </svg>
+          </div>
+          <div class="loading-kicker">XUZHOU PORT · SUNDI RIVER TERMINAL</div>
+          <h1>数字运营中枢</h1>
+          <div class="loading-sub">港口实景建模 · 栈式调度引擎 · DeepSeek Flash 协同</div>
+          <div class="loading-bar"><i id="loading-bar"></i></div>
+          <div class="loading-row"><span id="loading-text">正在初始化…</span><span id="loading-pct">0%</span></div>
+          <div id="loading-error" class="loading-error"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./app/app.js"></script>
+  </body>
+</html>
