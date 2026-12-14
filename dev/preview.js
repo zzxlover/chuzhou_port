@@ -66,6 +66,9 @@ const views = {
   ship: { pos: [58, 28, 62], target: [0, 4.5, 0] },
   train: { pos: [78, 28, 92], target: [0, 3.6, 0] },
   worker: { pos: [3.4, 1.9, 4.2], target: [0, 1.0, 0] },
+  shiploader: { pos: [44, 33, 42], target: [0, 12, 8] },
+  stacker: { pos: [48, 31, 44], target: [0, 10, 12] },
+  gantry: { pos: [58, 40, 54], target: [0, 12, 0] },
 };
 const v = views[modelName] || views.truck;
 camera.position.set(...v.pos);
@@ -96,6 +99,8 @@ loader.load(`/assets/models/${modelName}.glb`, (gltf) => {
   scene.add(root);
   hud.innerHTML = `<b>${modelName}.glb</b><br>meshes ${meshes} · tris ${Math.round(tris)} · nodes ${nodes.length}<br>${nodes.slice(0, 24).join(" / ")}`;
   window.__stats = { meshes, tris, nodes };
+  window.__scene = scene;
+  window.__three = THREE;
   window.__ready = true;
 }, undefined, (e) => {
   hud.textContent = `load error: ${e.message}`;

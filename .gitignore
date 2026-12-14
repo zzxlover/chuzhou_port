@@ -10,3 +10,7 @@ test-output*
 scripts_tmp_*
 *.blend1
 docs/_scratch/
+build/
+blender_tmp_*
+__pycache__/
+*.pyc

@@ -141,6 +141,7 @@ TEXTURED: dict[str, tuple[str, str | None, float, float, float, float]] = {
     "Ground_Farmland": ("farmland.png", None, 0.92, 0.0, 38.0, 0.0),
     "Coal": ("coal.png", None, 0.82, 0.0, 6.0, 0.0),
     "Coal_Fine": ("coal.png", None, 0.86, 0.0, 3.2, 0.0),
+    "Coal_Pile": ("coal.png", None, 0.84, 0.0, 6.0, 0.0),
     "Cladding_White": ("cladding_white.png", "corrugated_normal.png", 0.58, 0.28, 4.0, 0.0),
     "Cladding_Light": ("cladding_light.png", "corrugated_normal.png", 0.58, 0.28, 4.0, 0.0),
     "Cladding_Grey": ("cladding_grey.png", "corrugated_normal.png", 0.60, 0.28, 4.0, 0.0),
@@ -170,6 +171,8 @@ EMISSIVE: dict[str, tuple[str, float]] = {
     "Emissive_Red": ("#ff3a2a", 7.0),
     "Emissive_Green": ("#43ff87", 7.0),
     "Emissive_Amber": ("#ffb02e", 7.0),
+    "Glass_Warm": ("#ffd08a", 2.2),
+    "Glass_WarmDim": ("#e8c18a", 1.1),
 }
 
 _materials: dict[str, bpy.types.Material] = {}
@@ -225,7 +228,7 @@ def mat(name: str) -> bpy.types.Material:
         if name.startswith("Light_") or name == "Glass_Lit":
             bsdf.inputs["Emission Color"].default_value = (*col, 1.0)
             bsdf.inputs["Emission Strength"].default_value = 5.0
-    m.use_backface_culling = True
+    m.use_backface_culling = name != "Coal_Pile"
     _materials[name] = m
     _mat_tiles[name] = TEXTURED.get(name, (None, None, 0, 0, 5.0, 0))[4]
     return m
