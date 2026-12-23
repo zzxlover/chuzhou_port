@@ -5,10 +5,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PortSim } from "../src/sim/PortSim.js";
 import { normalizeBill, parseBillText } from "../src/sim/bill.js";
-import { SAMPLE_BILL_TEXT } from "../src/data/demo.js";
+import { SAMPLE_BILL_TEXT, SAMPLE_AI_BILL } from "../src/data/demo.js";
 import { localChatReply, parseLocalChat } from "../src/sim/chat.js";
 import { DispatchStack, parseClock, fmtClock, roundPath, measurePath } from "../src/sim/util.js";
-import { parseAIResponse, buildAIMessages } from "../src/ai/prompts.js";
+import { parseAIResponse, buildAIMessages, buildBillDispatchMessages } from "../src/ai/prompts.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const world = JSON.parse(fs.readFileSync(path.join(root, "src/config/world.json"), "utf8"));
@@ -214,6 +214,21 @@ test("AI prompt contains the live context and action schema", () => {
   assert.ok(msgs[1].content.includes("yards"));
   assert.ok(msgs[1].content.includes("Y3"));
 });
+test("AI bill-dispatch prompt maps resources and covers every bill id", () => {
+  const parsed = normalizeBill(SAMPLE_AI_BILL, chatSim.now);
+  assert.ok(parsed.ok, parsed.errors.join(";"));
+  const msgs = buildBillDispatchMessages(chatSim, parsed.bill);
+  const all = msgs.map((m) => m.content).join("\n");
+  assert.ok(msgs[0].content.includes("dispatch_bill"));
+  assert.ok(msgs[0].content.includes("B1–B9"));
+  assert.ok(msgs[0].content.includes("H1←Y1/Y5/Y9"));
+  for (const id of ["SHIP-21", "SHIP-22", "SHIP-23", "TRK-31", "TRK-32", "TRK-36", "TRN-03", "TRN-04"]) {
+    assert.ok(all.includes(id), `missing ${id} in prompt`);
+  }
+  assert.ok(msgs[msgs.length - 1].content.includes("3 艘船"));
+  assert.ok(msgs[msgs.length - 1].content.includes("6 辆卡车"));
+  assert.ok(msgs[msgs.length - 1].content.includes("2 列火车"));
+});
 
 console.log("\n[5] new bill input");
 let billSim;
@@ -240,6 +255,24 @@ test("duplicate IDs are rejected", () => {
   const res = billSim.submitBill({ ...r.bill, __normalized: true });
   assert.equal(res.ok, false);
   assert.ok(res.errors.some((e) => e.includes("已存在")));
+});
+test("explicit target yards are honored (truck hopper + train yard)", () => {
+  const ts = new PortSim(world, { demo: true });
+  const r = normalizeBill(
+    {
+      trucks: [{ id: "T-TGT", plate: "苏C·T001", arrive: "08:01:00", tons: 35, coalType: "精煤", target: "Y3" }],
+      trains: [{ id: "N-TGT", arrive: "08:01:30", tons: 1000, coalType: "动力煤", target: "Y9" }],
+    },
+    ts.now,
+  );
+  assert.ok(r.ok, r.errors.join(";"));
+  const res = ts.submitBill({ ...r.bill, __normalized: true });
+  assert.ok(res.ok, res.errors.join(";"));
+  const tr = ts.trucks.find((t) => t.id === "T-TGT");
+  assert.equal(tr.plannedYard, "Y3");
+  assert.equal(tr.hopperId, "H3");
+  const tn = ts.trains.find((t) => t.id === "N-TGT");
+  assert.equal(tn.plannedYard, "Y9");
 });
 test("simulation remains stable for 10 further minutes with no NaN", () => {
   for (let i = 0; i < 2400; i++) billSim.tick(0.25);

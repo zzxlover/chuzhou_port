@@ -1,7 +1,7 @@
 // Assemble the shareable Windows package:
-//   release/XZPORT-v1.1/                 (web app + bundled Node runtime + offline HTML)
-//   release/徐州港数字运营中枢-v1.1-完整包.zip
-//   release/徐州港数字运营中枢-v1.1-轻量离线版.zip
+//   release/XZPORT-v1.2/                 (web app + bundled Node runtime + offline HTML + PDF + example bill)
+//   release/徐州港数字运营中枢-v1.2-完整包.zip
+//   release/徐州港数字运营中枢-v1.2-轻量离线版.zip
 // Run after: npm run build && npm run package:standalone
 import fs from "node:fs/promises";
 import { existsSync, statSync } from "node:fs";
@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const release = path.join(root, "release");
-const VERSION = "v1.1";
+const VERSION = "v1.2";
 const stage = path.join(release, `XZPORT-${VERSION}`);
 const offlineSrc = path.join(release, "徐州港数字运营中枢-离线版.html");
 const nodeExe = process.env.NODE_EXE || "C:/Program Files/nodejs/node.exe";
@@ -34,10 +34,18 @@ await fs.copyFile(path.join(root, "README.md"), path.join(stage, "README.md"));
 await fs.copyFile(offlineSrc, path.join(stage, "offline.html"));
 await fs.cp(path.join(root, "app"), path.join(stage, "app"), { recursive: true });
 await fs.cp(path.join(root, "assets"), path.join(stage, "assets"), { recursive: true });
-for (const f of ["01-overview.jpg", "02-chat-reassign.jpg", "03-bill.jpg", "04-loader-inspector.jpg", "05-ai-settings.jpg", "06-quay.jpg", "06-rail.jpg", "06-containers.jpg", "08-dusk.jpg"]) {
+for (const f of ["01-overview.jpg", "02-chat-reassign.jpg", "03-bill.jpg", "04-loader-inspector.jpg", "05-ai-settings.jpg", "06-quay.jpg", "06-rail.jpg", "06-containers.jpg", "08-dusk.jpg", "09-ai-bill-chat.jpg"]) {
   const src = path.join(root, "docs", "screenshots", f);
   if (existsSync(src)) await fs.copyFile(src, path.join(stage, "docs", "screenshots", f));
 }
+// Example bill + user manual PDF travel with both the full and the offline package.
+await fs.mkdir(path.join(stage, "examples"), { recursive: true });
+if (existsSync(path.join(root, "examples", "ai-dispatch-bill.json"))) {
+  await fs.copyFile(path.join(root, "examples", "ai-dispatch-bill.json"), path.join(stage, "examples", "ai-dispatch-bill.json"));
+}
+const pdfName = "徐州港数字运营中枢-使用说明-v1.2.pdf";
+const pdfSrc = path.join(root, "docs", pdfName);
+if (existsSync(pdfSrc)) await fs.copyFile(pdfSrc, path.join(stage, "docs", pdfName));
 if (existsSync(nodeExe)) {
   await fs.copyFile(nodeExe, path.join(stage, "runtime", "node.exe"));
   await fs.writeFile(
@@ -78,7 +86,7 @@ await fs.writeFile(
   "utf8",
 );
 
-const quick = `徐州港 · 顺堤河作业区 数字运营中枢 v1.1 — 快速开始
+const quick = `徐州港 · 顺堤河作业区 数字运营中枢 v1.2 — 快速开始
 ============================================================
 
 【推荐】双击 start-port.bat
@@ -88,6 +96,8 @@ const quick = `徐州港 · 顺堤河作业区 数字运营中枢 v1.1 — 快�
      环境变量 DEEPSEEK_API_KEY）。
    · 右上角「画质」默认「自动」：按帧率自适应渲染比例，优先保持流畅；
      可手动切换 自动 → 高 → 性能。
+   · 标准账单页勾选「AI 全权调度（DeepSeek API）」：由 DeepSeek Flash 为船选泊位、
+     为卡车/列车选目标堆场，再由规则引擎校验排程；未配置 Key 时回退本地规则。
 
 【零依赖】双击 start-offline.bat（或直接双击 offline.html）
    · 单文件离线版，全部模型、贴图、代码都在文件内，可单独发给别人。
@@ -96,6 +106,8 @@ const quick = `徐州港 · 顺堤河作业区 数字运营中枢 v1.1 — 快�
 
 使用：
    1) 右侧「标准账单」→ 载入示例账单 → 解析并自动排程；
+   1b) AI 全权调度：配置 API Key →「载入 AI 调度账单」→「AI 全权调度并排程」
+       （示例见 examples/ai-dispatch-bill.json；说明见 docs/徐州港数字运营中枢-使用说明-v1.2.pdf）；
    2) 「调度对话」输入：把 Y3 的煤给 2 号船 / 3号船晚到 5 分钟 / 暂停 1 号船装船；
    3) 点击船舶/设备/3D 场景对象 → 左下角检查器可暂停、调装船机滑杆、定位；
    4) 右上角「API 设置」→ 填 DeepSeek API Key（模型 deepseek-flash）。
@@ -118,7 +130,7 @@ await fs.copyFile(offlineSrc, path.join(lightFolder, "offline.html"));
 await fs.copyFile(path.join(root, "README.md"), path.join(lightFolder, "README.md"));
 await fs.writeFile(
   path.join(lightFolder, "快速开始.txt"),
-  `徐州港 · 顺堤河作业区 数字运营中枢 v1.1 — 轻量离线版
+  `徐州港 · 顺堤河作业区 数字运营中枢 v1.2 — 轻量离线版
 ====================================================
 
 1. 双击 offline.html 即可运行（单文件，无需安装 Node、无需联网）。
@@ -129,10 +141,15 @@ await fs.writeFile(
 `,
   "utf8",
 );
-for (const f of ["01-overview.jpg", "02-chat-reassign.jpg", "03-bill.jpg", "04-loader-inspector.jpg", "05-ai-settings.jpg", "06-quay.jpg", "06-rail.jpg", "06-containers.jpg", "08-dusk.jpg"]) {
+for (const f of ["01-overview.jpg", "02-chat-reassign.jpg", "03-bill.jpg", "04-loader-inspector.jpg", "05-ai-settings.jpg", "06-quay.jpg", "06-rail.jpg", "06-containers.jpg", "08-dusk.jpg", "09-ai-bill-chat.jpg"]) {
   const src = path.join(root, "docs", "screenshots", f);
   if (existsSync(src)) await fs.copyFile(src, path.join(lightFolder, "docs", "screenshots", f));
 }
+await fs.mkdir(path.join(lightFolder, "examples"), { recursive: true });
+if (existsSync(path.join(root, "examples", "ai-dispatch-bill.json"))) {
+  await fs.copyFile(path.join(root, "examples", "ai-dispatch-bill.json"), path.join(lightFolder, "examples", "ai-dispatch-bill.json"));
+}
+if (existsSync(pdfSrc)) await fs.copyFile(pdfSrc, path.join(lightFolder, "docs", pdfName));
 const lightZip = path.join(release, `徐州港数字运营中枢-${VERSION}-轻量离线版.zip`);
 await zipFolder(lightFolder, lightZip, lightRoot, path.basename(lightFolder));
 

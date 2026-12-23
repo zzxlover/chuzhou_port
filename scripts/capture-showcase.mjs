@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { startServer } from "../server.js";
+import { createMockDeepSeek } from "../tests/mock-deepseek.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const shotsDir = path.join(root, "docs", "screenshots");
@@ -25,6 +26,11 @@ function findBrowser() {
 }
 
 const appServer = await startServer({ port: 0, root });
+// The bill screenshot shows "AI 全权调度" via the local OpenAI-compatible mock,
+// so no real API key is needed to regenerate the showcase images.
+const mock = createMockDeepSeek();
+await new Promise((resolve) => mock.server.listen(0, "127.0.0.1", resolve));
+const mockBase = `http://127.0.0.1:${mock.server.address().port}/v1`;
 const browser = await chromium.launch({ executablePath: findBrowser(), headless: true, args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1680, height: 960 }, deviceScaleFactor: 1 });
 const errors = [];
@@ -42,6 +48,9 @@ await page.waitForFunction(() => window.__app && window.__app.state.booted, null
 // Freeze adaptive quality at native 1x so screenshots are crisp and reproducible.
 await page.evaluate(() => { window.__app.state.autoQuality = true; });
 await page.waitForTimeout(3200);
+// Let the HUD FPS settle so the cover/overview screenshot shows the steady rate.
+await page.waitForFunction(() => window.__app.state.fps >= 55, null, { timeout: 9000 }).catch(() => {});
+await page.waitForTimeout(900);
 await shot("01-overview");
 
 await clickCam("rail");
@@ -66,13 +75,28 @@ await page.waitForTimeout(3700);
 await shot("02-chat-reassign");
 
 // Standard bill auto-scheduling.
+// Capture the AI settings modal before any key is configured.
+await page.click("#btn-settings");
+await page.waitForTimeout(1000);
+await shot("05-ai-settings");
+
+// Configure the mock upstream, then let DeepSeek (mock) dispatch the fictional bill.
+await page.fill("#ai-key", "mock-key-demo");
+await page.fill("#ai-baseurl", mockBase);
+await page.fill("#ai-model", "deepseek-flash");
+await page.click("#btn-settings-save");
+await page.waitForTimeout(600);
 await page.locator('[data-tab="bill"]').click();
 await page.waitForTimeout(300);
-await page.click("#bill-load-sample");
-await page.waitForTimeout(150);
+await page.click("#bill-load-ai-sample");
+await page.waitForTimeout(250);
 await page.click("#bill-submit");
-await page.waitForTimeout(3700);
+await page.waitForFunction(() => !window.__app.state.billBusy && /已通过 API 全权调度/.test(document.querySelector("#bill-result")?.textContent || ""), null, { timeout: 20000 });
+await page.waitForTimeout(3800);
 await shot("03-bill");
+await page.locator('[data-tab="chat"]').click();
+await page.waitForTimeout(600);
+await shot("09-ai-bill-chat");
 
 // Loader inspector with manual override sliders.
 await page.locator('[data-tab="yard"]').click();
@@ -81,16 +105,13 @@ await page.locator("#equipment-list .equip-row").nth(1).click();
 await page.waitForTimeout(800);
 await shot("04-loader-inspector");
 
-// AI settings modal (no key stored in clean browser context).
+// Clean up.
 await page.click("#inspector-close");
-await page.click("#btn-settings");
-await page.waitForTimeout(1000);
-await shot("05-ai-settings");
-await page.click("#btn-settings-cancel");
 
-console.log(`[shots] captured 9 screenshots to docs/screenshots (errors: ${errors.length})`);
+console.log(`[shots] captured 10 screenshots to docs/screenshots (errors: ${errors.length})`);
 await browser.close();
 await new Promise((r) => appServer.server.close(r));
+await new Promise((r) => mock.server.close(r));
 if (errors.length) {
   console.error(errors);
   process.exit(1);

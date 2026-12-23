@@ -241,6 +241,53 @@ try {
     assert.ok(mock.calls.every((c) => c.model === "deepseek-flash" && c.auth === "present"));
   });
 
+  console.log("\n[5b] AI 全权调度账单（API → 船运 / 汽车 / 铁路）");
+  await step("AI bill dispatch assigns berths, truck yards and train yards via the API", async () => {
+    const before = await page.evaluate(() => ({ ships: window.__app.sim.ships.length, trucks: window.__app.sim.trucks.length, trains: window.__app.sim.trains.length }));
+    const callsBefore = mock.calls.length;
+    await page.locator('[data-tab="bill"]').click();
+    await page.waitForTimeout(300);
+    await page.click("#bill-load-ai-sample");
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator("#bill-use-ai").isChecked(), true);
+    const billText = await page.inputValue("#bill-textarea");
+    assert.match(billText, /SHIP-21/);
+    assert.match(billText, /TRK-31/);
+    assert.match(billText, /TRN-03/);
+    assert.match(await page.locator("#bill-submit").innerText(), /AI 全权调度/);
+    await page.click("#bill-submit");
+    await page.waitForFunction(() => !window.__app.state.billBusy && /已通过 API 全权调度/.test(document.querySelector("#bill-result")?.textContent || ""), null, { timeout: 20000 });
+    await page.waitForTimeout(500);
+    const result = await page.locator("#bill-result").innerText();
+    assert.match(result, /已通过 API 全权调度/);
+    assert.match(result, /9号船 → B5 泊位/);
+    assert.match(result, /苏C·X101.*Y9 堆场/);
+    assert.match(result, /TRN-03.*Y4 堆场/);
+    const st = await page.evaluate(() => {
+      const sim = window.__app.sim;
+      const ship = (id) => sim.ships.find((s) => s.id === id);
+      const truck = (id) => sim.trucks.find((t) => t.id === id);
+      const train = (id) => sim.trains.find((t) => t.id === id);
+      return {
+        ships: ["SHIP-21", "SHIP-22", "SHIP-23"].map((id) => { const s = ship(id); return [id, s?.plannedBerth, s?.plannedLoader]; }),
+        trucks: ["TRK-31", "TRK-32", "TRK-33", "TRK-34", "TRK-35", "TRK-36"].map((id) => { const t = truck(id); return [id, t?.plannedYard, t?.hopperId]; }),
+        trains: ["TRN-03", "TRN-04"].map((id) => { const t = train(id); return [id, t?.plannedYard]; }),
+        aiErr: window.__app.state.aiLastError,
+        counts: { ships: sim.ships.length, trucks: sim.trucks.length, trains: sim.trains.length },
+      };
+    });
+    assert.deepEqual(st.ships, [["SHIP-21", "B5", "L2"], ["SHIP-22", "B6", "L3"], ["SHIP-23", "B8", "L4"]]);
+    assert.deepEqual(st.trucks, [["TRK-31", "Y9", "H1"], ["TRK-32", "Y4", "H4"], ["TRK-33", "Y3", "H3"], ["TRK-34", "Y10", "H2"], ["TRK-35", "Y8", "H4"], ["TRK-36", "Y7", "H3"]]);
+    assert.deepEqual(st.trains, [["TRN-03", "Y4"], ["TRN-04", "Y9"]]);
+    assert.equal(st.aiErr, null);
+    assert.deepEqual(st.counts, { ships: before.ships + 3, trucks: before.trucks + 6, trains: before.trains + 2 });
+    assert.ok(mock.calls.length >= callsBefore + 1, "bill dispatch did not call the AI upstream");
+    const lastChat = await page.locator("#chat-messages .msg").last().innerText();
+    assert.match(lastChat, /DeepSeek Flash/);
+    assert.match(lastChat, /AI DISPATCH/);
+    assert.match(lastChat, /9号船 → B5/);
+  });
+
   console.log("\n[6] camera, lighting, simulation controls, reset");
   let cameraShots = 0;
   for (const cam of ["quay", "rail", "containers", "gate", "campus", "yard"]) {

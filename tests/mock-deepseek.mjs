@@ -34,6 +34,53 @@ export function createMockDeepSeek() {
     let content;
     if (/连接测试端/.test(system) || /请回复：连接成功/.test(lastUser)) {
       content = "连接成功";
+    } else if (/全权调度决策模型|dispatch_bill/.test(system) || /待排程账单/.test(lastUser)) {
+      // Full AI dispatch of a bill: pick a berth for each ship and a target yard
+      // for every truck / train, then hand the decisions back to the engine.
+      let draft = null;
+      const fence = lastUser.match(/```json\s*([\s\S]*?)```/i);
+      try {
+        draft = JSON.parse(fence ? fence[1] : (lastUser.match(/\{[\s\S]*\}/) || ["{}"])[0]);
+      } catch {
+        draft = null;
+      }
+      const ships = Array.isArray(draft?.ships) ? draft.ships : [];
+      const trucks = Array.isArray(draft?.trucks) ? draft.trucks : [];
+      const trains = Array.isArray(draft?.trains) ? draft.trains : [];
+      const berthPool = ["B5", "B6", "B8", "B7", "B9", "B4", "B2", "B3", "B1"];
+      const yardPrefs = {
+        动力煤: ["Y9", "Y7", "Y1", "Y2", "Y5"],
+        精煤: ["Y4", "Y3"],
+        气肥煤: ["Y10", "Y6"],
+        无烟煤: ["Y8"],
+      };
+      const trainPrefs = {
+        动力煤: ["Y9", "Y7"],
+        精煤: ["Y4", "Y3"],
+        气肥煤: ["Y10", "Y6"],
+        无烟煤: ["Y8"],
+      };
+      const truckCount = {};
+      const trainCount = {};
+      const shipDecisions = ships.map((s, i) => ({ id: s.id, berth: berthPool[i % berthPool.length] }));
+      const truckDecisions = trucks.map((t) => {
+        const prefs = yardPrefs[t.coalType] || ["Y9"];
+        const k = truckCount[t.coalType] || 0;
+        truckCount[t.coalType] = k + 1;
+        return { id: t.id, yard: prefs[k % prefs.length] };
+      });
+      const trainDecisions = trains.map((t) => {
+        const prefs = trainPrefs[t.coalType] || ["Y9"];
+        const k = trainCount[t.coalType] || 0;
+        trainCount[t.coalType] = k + 1;
+        return { id: t.id, target: prefs[k % prefs.length] };
+      });
+      content = JSON.stringify({
+        reply:
+          `已为 ${ships.length} 艘船分配泊位（${shipDecisions.map((s) => `${s.id}→${s.berth}`).join("、") || "无"}）、` +
+          `${trucks.length} 辆卡车分配目标堆场、${trains.length} 列火车分配卸煤堆场；船运/汽运/铁路运力均纳入本班次，交规则引擎校验后执行。`,
+        actions: [{ type: "dispatch_bill", ships: shipDecisions, trucks: truckDecisions, trains: trainDecisions }],
+      });
     } else if (/自动巡检/.test(lastUser)) {
       content = JSON.stringify({
         reply: "自动巡检完成：当前装船与受煤坑队列正常，无冲突；建议保持现有排程。",

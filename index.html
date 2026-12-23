@@ -46,7 +46,7 @@
           </div>
           <div class="brand-copy">
             <div class="brand-title">徐州港 <i>·</i> 顺堤河作业区</div>
-          <div class="brand-sub">XUZHOU PORT / SUNDI RIVER TERMINAL <span>· 数字运营中枢 v1.1</span></div>
+          <div class="brand-sub">XUZHOU PORT / SUNDI RIVER TERMINAL <span>· 数字运营中枢 v1.2</span></div>
           </div>
         </div>
 
@@ -175,9 +175,15 @@
           </div>
           <div class="bill-actions">
             <button id="bill-load-sample" class="btn-mini">载入示例账单</button>
+            <button id="bill-load-ai-sample" class="btn-mini" title="含 3 艘船、6 辆卡车、2 列火车的 AI 全权调度演示账单">载入 AI 调度账单</button>
             <button id="bill-clear" class="btn-mini">清空</button>
             <span class="bill-format-tag">schema: ships / trucks / trains</span>
           </div>
+          <label class="bill-ai-toggle" title="勾选后通过 DeepSeek Flash 为船/车/列车分配泊位与堆场；未配置 Key 时自动回退本地规则">
+            <input id="bill-use-ai" type="checkbox" checked />
+            <span class="bill-ai-mark"></span>
+            <span class="bill-ai-text"><b>AI 全权调度（DeepSeek API）</b><small>模型选泊位/堆场 → 引擎校验并排程</small></span>
+          </label>
           <textarea id="bill-textarea" class="code-area" spellcheck="false" placeholder='{
   "title": "临时追加作业",
   "ships": [
@@ -188,8 +194,8 @@
   ],
   "trains": []
 }'></textarea>
-          <button id="bill-submit" class="btn-primary">解析并自动排程 <span>→</span></button>
-          <div id="bill-result" class="bill-result empty">等待提交账单。提交后，系统会按「进场 → 排队 → 卸煤 → 装船 → 出场」生成车队、泊位、装船机与人员计划。</div>
+          <button id="bill-submit" class="btn-primary">AI 全权调度并排程 <span>→</span></button>
+          <div id="bill-result" class="bill-result empty">等待提交账单。默认「AI 全权调度」：DeepSeek Flash 为船选泊位、为车/列车选堆场，随后由规则引擎校验并排程；未配置 API Key 时自动回退本地规则。</div>
           <div class="bill-schema">
             <div><b>ships</b><span>id / name / alias / arrive / tons / coalType / berth(可选)</span></div>
             <div><b>trucks</b><span>id / plate / arrive / tons / coalType / target(可选 Y3 或船号)</span></div>

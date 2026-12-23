@@ -5,9 +5,9 @@ import { parseBillText } from "./sim/bill.js";
 import { localChatReply } from "./sim/chat.js";
 import { fmtClock, fmtTons } from "./sim/util.js";
 import { askAI, loadAISettings, saveAISettings, checkAIServer, DEFAULT_AI_SETTINGS } from "./ai/client.js";
-import { buildAIMessages, parseAIResponse } from "./ai/prompts.js";
+import { buildAIMessages, buildBillDispatchMessages, parseAIResponse } from "./ai/prompts.js";
 import { PortScene } from "./three/PortScene.js";
-import { SAMPLE_BILL_TEXT, DEMO_CHAT_HINTS } from "./data/demo.js";
+import { SAMPLE_BILL_TEXT, SAMPLE_AI_BILL_TEXT, DEMO_CHAT_HINTS } from "./data/demo.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) =>
@@ -24,6 +24,7 @@ const state = {
   selected: null,
   tab: "chat",
   chatBusy: false,
+  billBusy: false,
   aiSettings: loadAISettings(),
   envKey: false,
   aiLastError: null,
@@ -149,7 +150,7 @@ async function boot() {
       sim,
       scene,
       state,
-      functions: { selectActor, submitBillFromText, sendChat, resetScenario, applyLightPreset, setCameraPreset },
+      functions: { selectActor, submitBillFromText, submitBillWithAI, handleBillSubmit, sendChat, resetScenario, applyLightPreset, setCameraPreset },
     };
   } catch (err) {
     showLoadingError(err);
@@ -192,7 +193,7 @@ function frame(now) {
     }
     state.scene.update(state.engine, dtReal * state.speed, dtReal);
   }
-  if (state.booted && state.aiSettings.autoPatrol && state.engine && !state.paused && !state.chatBusy) {
+  if (state.booted && state.aiSettings.autoPatrol && state.engine && !state.paused && !state.chatBusy && !state.billBusy) {
     if (now - state.autoPatrolAt > 60000 && document.visibilityState !== "hidden") {
       state.autoPatrolAt = now;
       runAutoPatrol();
@@ -742,6 +743,7 @@ function updateAIBadge() {
   const enabled = Boolean(s.enabled && aiUsable());
   const strip = document.querySelector(".ai-strip");
   if (strip) strip.style.opacity = enabled ? "1" : "0.9";
+  updateBillSubmitLabel();
 }
 
 function chatToolLines(results, parsedSource = "AI") {
@@ -906,6 +908,250 @@ function submitBillFromText(text) {
   return res;
 }
 
+// ------------------------------------------------------------------ AI bill dispatch
+// "AI 全权调度": the model picks the resources (berth for each ship, target yard
+// for each truck/train); the deterministic engine validates them, derives the
+// loader/hopper, computes every timestamp and writes the LIFO stacks.
+function decisionList(value) {
+  if (Array.isArray(value)) return value.filter((d) => d && typeof d === "object");
+  if (value && typeof value === "object") {
+    return Object.entries(value).map(([id, v]) => (v && typeof v === "object" ? { id, ...v } : { id, value: v }));
+  }
+  return [];
+}
+
+function pickDecisionValue(d, keys) {
+  for (const k of keys) {
+    if (d[k] != null && d[k] !== "") return String(d[k]).trim().toUpperCase();
+  }
+  return "";
+}
+
+function applyAIDispatchDecisions(bill, action) {
+  const engine = state.engine;
+  const lines = [];
+  const rejected = [];
+  let aiApplied = 0;
+  let autoCount = 0;
+  const shipDecisions = decisionList(action.ships);
+  const truckDecisions = decisionList(action.trucks);
+  const trainDecisions = decisionList(action.trains);
+  const coveredShips = new Set();
+  const coveredTrucks = new Set();
+  const coveredTrains = new Set();
+
+  const shipById = new Map((bill.ships || []).map((s) => [s.id, s]));
+  for (const d of shipDecisions) {
+    const id = String(d.id || "").trim();
+    const ship = shipById.get(id);
+    if (!ship) { rejected.push(`未知船舶 ${id || "?"}`); continue; }
+    const berth = pickDecisionValue(d, ["berth", "berthId", "value"]);
+    if (!/^B[1-9]$/.test(berth) || !engine.berthX[berth]) {
+      rejected.push(`${ship.alias || ship.name} 的泊位 ${berth || "（空）"} 无效`);
+      continue;
+    }
+    ship.berth = berth;
+    coveredShips.add(id);
+    const loader = engine.berthLoader[berth];
+    lines.push(`船 · ${ship.alias || ship.name} → ${berth} 泊位（${loader} 装船机）`);
+    aiApplied++;
+  }
+  for (const s of bill.ships || []) {
+    if (coveredShips.has(s.id)) continue;
+    autoCount++;
+    lines.push(`船 · ${s.alias || s.name} → 自动分配泊位/装船机`);
+  }
+
+  const truckById = new Map((bill.trucks || []).map((t) => [t.id, t]));
+  for (const d of truckDecisions) {
+    const id = String(d.id || "").trim();
+    const truck = truckById.get(id);
+    if (!truck) { rejected.push(`未知车辆 ${id || "?"}`); continue; }
+    let yardId = pickDecisionValue(d, ["yard", "target", "yardId", "value"]);
+    let yard = /^Y\d{1,2}$/.test(yardId) ? engine.yardById.get(yardId) : null;
+    // Tolerate models that return a hopper id instead of a yard id.
+    if (!yard) {
+      const hopperId = pickDecisionValue(d, ["hopper", "hopperId"]);
+      if (/^H[1-4]$/.test(hopperId)) {
+        const candidates = engine.yards.filter((y) => y.coalType === truck.coalType && engine.lineHopper[y.line] === hopperId);
+        candidates.sort((a, b) => (b.stock - b.reserved) - (a.stock - a.reserved));
+        if (candidates.length) yard = candidates[0];
+      }
+    }
+    if (!yard || yard.coalType !== truck.coalType) {
+      rejected.push(`${truck.plate || id} 的目标堆场 ${yardId || "（空）"} 无效或与${truck.coalType}不符`);
+      continue;
+    }
+    truck.target = yard.id;
+    coveredTrucks.add(id);
+    const hopper = engine.lineHopper[yard.line];
+    lines.push(`车 · ${truck.plate || id}（${truck.coalType}）→ ${yard.id} 堆场 / ${hopper} 受煤坑`);
+    aiApplied++;
+  }
+  for (const t of bill.trucks || []) {
+    if (coveredTrucks.has(t.id)) continue;
+    autoCount++;
+    lines.push(`车 · ${t.plate || t.id} → 自动分配堆场/受煤坑`);
+  }
+
+  const trainById = new Map((bill.trains || []).map((t) => [t.id, t]));
+  for (const d of trainDecisions) {
+    const id = String(d.id || "").trim();
+    const train = trainById.get(id);
+    if (!train) { rejected.push(`未知列车 ${id || "?"}`); continue; }
+    const yardId = pickDecisionValue(d, ["target", "yard", "yardId", "value"]);
+    const yard = /^Y\d{1,2}$/.test(yardId) ? engine.yardById.get(yardId) : null;
+    if (!yard || yard.coalType !== train.coalType) {
+      rejected.push(`列车 ${id} 的目标堆场 ${yardId || "（空）"} 无效或与${train.coalType}不符`);
+      continue;
+    }
+    train.target = yard.id;
+    coveredTrains.add(id);
+    lines.push(`列 · ${train.id}（${train.coalType}）→ ${yard.id} 堆场翻卸`);
+    aiApplied++;
+  }
+  for (const t of bill.trains || []) {
+    if (coveredTrains.has(t.id)) continue;
+    autoCount++;
+    lines.push(`列 · ${t.id} → 自动分配卸煤堆场`);
+  }
+
+  return { lines, rejected, aiApplied, autoCount };
+}
+
+async function submitBillWithAI(text) {
+  if (!state.engine || state.billBusy) return { ok: false, errors: ["引擎忙碌或未就绪"], plan: null };
+  const parsed = parseBillText(text, state.engine.now);
+  const resultEl = $("bill-result");
+  const btn = $("bill-submit");
+  if (!parsed.ok) {
+    if (resultEl) {
+      resultEl.classList.remove("empty");
+      resultEl.innerHTML = `<div class="plan-title">账单校验未通过</div>${parsed.errors.map((e) => `<span class="plan-line err">✗ ${esc(e)}</span>`).join("")}`;
+    }
+    toast("账单格式有误，请检查提示", "err");
+    return parsed;
+  }
+  state.billBusy = true;
+  if (btn) btn.disabled = true;
+  if (resultEl) {
+    resultEl.classList.remove("empty");
+    resultEl.innerHTML =
+      `<div class="plan-title">DeepSeek Flash 正在通过 API 全权调度…</div>` +
+      `<span class="plan-line">已读取账单：船 ${parsed.bill.ships.length} / 车 ${parsed.bill.trucks.length} / 列车 ${parsed.bill.trains.length}；模型正在分配泊位、目标堆场与受煤坑…</span>`;
+  }
+  try {
+    const messages = buildBillDispatchMessages(state.engine, parsed.bill);
+    const res = await askAI(messages, state.aiSettings);
+    const ai = parseAIResponse(res.content);
+    const dispatchAction = (ai.actions || []).find((a) => a && a.type === "dispatch_bill");
+    if (!dispatchAction) throw new Error("模型未返回 dispatch_bill 调度决策");
+    const merged = applyAIDispatchDecisions(parsed.bill, dispatchAction);
+    const submit = state.engine.submitBill({ ...parsed.bill, __normalized: true }, {});
+    if (!submit.ok) {
+      if (resultEl) {
+        resultEl.innerHTML = `<div class="plan-title">排程失败（AI 决策已返回，但引擎校验未通过）</div>${submit.errors.map((e) => `<span class="plan-line err">✗ ${esc(e)}</span>`).join("")}`;
+      }
+      toast("排程失败：" + submit.errors[0], "err");
+      return submit;
+    }
+    state.aiLastError = null;
+    updateAIBadge();
+    const model = res.model || state.aiSettings.model || "deepseek-flash";
+    const warn = (parsed.warnings || [])
+      .concat(submit.warnings || [])
+      .concat(merged.rejected.map((r) => `AI 决策未采用：${r}（已自动补位）`));
+    const decisionHtml = merged.lines
+      .map((l) => `<span class="plan-line ${/自动分配/.test(l) ? "warn" : "ok"}">${/自动分配/.test(l) ? "△" : "✓"} ${esc(l)}</span>`)
+      .join("");
+    if (resultEl) {
+      resultEl.innerHTML =
+        `<div class="plan-title">✓ ${esc(model)} 已通过 API 全权调度账单「${esc(parsed.bill.title)}」</div>` +
+        `<div class="bill-ai-reply">${nl2br(ai.reply || "已完成船/车/列资源分配。")}</div>` +
+        `<div class="plan-group"><b>AI 分配决策（${merged.aiApplied} 项由模型指定${merged.autoCount ? `，${merged.autoCount} 项自动补位` : ""}）</b>${decisionHtml}</div>` +
+        warn.map((w) => `<span class="plan-line warn">△ ${esc(w)}</span>`).join("") +
+        planSummaryHtml(submit) +
+        `<span class="plan-line ok">模型只负责“选资源”，引擎负责“算时刻、留窗口、排 LIFO 队列”；结果已写入作业栈并开始调度。</span>`;
+    }
+    state.engine.log(
+      "plan",
+      `AI 全权调度（${model}）：船 ${submit.plan.ships.length} / 车 ${submit.plan.trucks.length} / 列车 ${submit.plan.trains.length}，模型决策 ${merged.aiApplied} 项`,
+    );
+    addChatMessage({
+      role: "assistant",
+      source: "ai",
+      content: ai.reply || "已完成账单全权调度。",
+      toolLines: merged.lines.map((l) => ({ ok: true, text: l })),
+      meta: `AI DISPATCH · BILL · ${model.toUpperCase()}`,
+    });
+    state.chatHistory.push({ role: "user", content: `【AI 全权调度账单】${parsed.bill.title}` }, { role: "assistant", content: ai.reply || "已完成全权调度" });
+    if (state.chatHistory.length > 16) state.chatHistory.splice(0, state.chatHistory.length - 16);
+    toast(`AI 全权调度完成：船 ${submit.plan.ships.length} / 车 ${submit.plan.trucks.length} / 列车 ${submit.plan.trains.length}`, "ok");
+    renderAll();
+    return submit;
+  } catch (err) {
+    state.aiLastError = String(err?.message || err);
+    updateAIBadge();
+    const local = submitBillFromText(text);
+    if (resultEl && local?.ok) {
+      resultEl.insertAdjacentHTML(
+        "afterbegin",
+        `<div class="bill-ai-reply" style="border-left-color:#ff6b70;background:rgba(255,107,112,.08);color:#ffc9ca">AI 全权调度失败：${esc(state.aiLastError)}<br/>已自动回退本地规则排程（泊位/堆场仍由引擎自动分配）。</div>`,
+      );
+    }
+    addChatMessage({
+      role: "assistant",
+      source: "local",
+      content: "AI 全权调度失败，已回退本地规则完成排程。",
+      meta: "AI DISPATCH · FALLBACK",
+      toolLines: [{ ok: false, text: state.aiLastError }],
+    });
+    toast("AI 调度失败，已回退本地规则", "warn");
+    return local;
+  } finally {
+    state.billBusy = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+function updateBillSubmitLabel() {
+  const btn = $("bill-submit");
+  if (!btn) return;
+  const wantsAI = Boolean($("bill-use-ai")?.checked);
+  const withAI = wantsAI && aiUsable();
+  btn.innerHTML = withAI ? 'AI 全权调度并排程 <span>→</span>' : '解析并自动排程 <span>→</span>';
+  btn.title = withAI
+    ? "将账单发送给 DeepSeek Flash 分配泊位/堆场，再由引擎校验排程"
+    : "使用本地规则自动排程；配置 API Key 并勾选 AI 全权调度后由模型决策";
+}
+
+async function handleBillSubmit() {
+  const ta = $("bill-textarea");
+  if (!ta || !state.engine || state.billBusy) return;
+  const text = ta.value;
+  const wantsAI = Boolean($("bill-use-ai")?.checked);
+  if (!wantsAI) {
+    submitBillFromText(text);
+    return;
+  }
+  if (!state.aiSettings.enabled || !aiUsable()) {
+    const reason = !state.aiSettings.enabled ? "AI 协同已关闭" : "未配置 DeepSeek API Key";
+    const res = submitBillFromText(text);
+    if (res?.ok) {
+      const resultEl = $("bill-result");
+      if (resultEl) {
+        resultEl.insertAdjacentHTML(
+          "beforeend",
+          `<span class="plan-line warn">△ ${esc(reason)}：本次已按本地规则自动排程（泊位/堆场由引擎自动分配）；在「API 设置」配置 Key 后，可由 DeepSeek Flash 全权决策。</span>`,
+        );
+      }
+      toast(`${reason}，已回退本地规则排程`, "warn");
+    }
+    return;
+  }
+  await submitBillWithAI(text);
+}
+
 // ------------------------------------------------------------------ reset
 function resetScenario() {
   if (!state.engine || !state.scene) return;
@@ -915,6 +1161,7 @@ function resetScenario() {
   state.scene.setSelection(null);
   state.inspectorInteracting = false;
   state.chatBusy = false;
+  state.billBusy = false;
   state.aiLastError = null;
   state.paused = false;
   state.autoPatrolAt = performance.now();
@@ -927,7 +1174,7 @@ function resetScenario() {
   const resultEl = $("bill-result");
   if (resultEl) {
     resultEl.classList.add("empty");
-    resultEl.textContent = "等待提交账单。提交后，系统会按「进场 → 排队 → 卸煤 → 装船 → 出场」生成车队、泊位、装船机与人员计划。";
+    resultEl.textContent = "等待提交账单。默认「AI 全权调度」：DeepSeek Flash 为船选泊位、为车/列车选堆场，随后由规则引擎校验并排程；未配置 API Key 时自动回退本地规则。";
   }
   state.snapshot = state.engine.getSnapshot();
   renderAll();
@@ -1081,13 +1328,18 @@ function bindStaticUI() {
     const ta = $("bill-textarea");
     if (ta) { ta.value = SAMPLE_BILL_TEXT; ta.focus(); }
   });
+  $("bill-load-ai-sample").addEventListener("click", () => {
+    const ta = $("bill-textarea");
+    if (ta) { ta.value = SAMPLE_AI_BILL_TEXT; ta.focus(); }
+    toast("已载入 AI 全权调度示例账单（3 船 / 6 车 / 2 列）；配置 API Key 后点击「AI 全权调度并排程」", "ok");
+  });
+  $("bill-use-ai").addEventListener("change", () => updateBillSubmitLabel());
   $("bill-clear").addEventListener("click", () => {
     const ta = $("bill-textarea");
     if (ta) { ta.value = ""; ta.focus(); }
   });
   $("bill-submit").addEventListener("click", () => {
-    const ta = $("bill-textarea");
-    if (ta) submitBillFromText(ta.value);
+    handleBillSubmit();
   });
   $("bill-file").addEventListener("change", async (e) => {
     const file = e.target.files && e.target.files[0];
