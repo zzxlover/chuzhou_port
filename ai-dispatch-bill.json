@@ -1,0 +1,21 @@
+{
+  "title": "12月23日 夜间补量计划（演示虚构）",
+  "source": "调度中心·AI 全权调度演示",
+  "ships": [
+    { "id": "SHIP-21", "name": "苏徐货 2108", "alias": "9号船", "arrive": "08:03:10", "tons": 1200, "coalType": "动力煤" },
+    { "id": "SHIP-22", "name": "苏徐货 2116", "alias": "10号船", "arrive": "08:04:20", "tons": 900, "coalType": "精煤" },
+    { "id": "SHIP-23", "name": "邳州货 2126", "alias": "11号船", "arrive": "08:06:00", "tons": 800, "coalType": "气肥煤" }
+  ],
+  "trucks": [
+    { "id": "TRK-31", "plate": "苏C·X101", "arrive": "08:03:30", "tons": 35, "coalType": "动力煤" },
+    { "id": "TRK-32", "plate": "苏C·X102", "arrive": "08:04:00", "tons": 35, "coalType": "精煤" },
+    { "id": "TRK-33", "plate": "苏C·X103", "arrive": "08:04:40", "tons": 35, "coalType": "精煤" },
+    { "id": "TRK-34", "plate": "苏C·X104", "arrive": "08:05:20", "tons": 35, "coalType": "气肥煤" },
+    { "id": "TRK-35", "plate": "苏C·X105", "arrive": "08:06:40", "tons": 35, "coalType": "无烟煤" },
+    { "id": "TRK-36", "plate": "苏C·X106", "arrive": "08:07:20", "tons": 35, "coalType": "动力煤" }
+  ],
+  "trains": [
+    { "id": "TRN-03", "arrive": "08:05:40", "tons": 1000, "coalType": "精煤" },
+    { "id": "TRN-04", "arrive": "08:09:30", "tons": 1200, "coalType": "动力煤" }
+  ]
+}
