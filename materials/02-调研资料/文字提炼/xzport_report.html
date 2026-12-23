@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>徐州港工程场景数字化</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 16mm 13mm; }
+  :root{
+    --ink:#1c1c1a; --ink2:#45443f; --ink3:#7c7a72;
+    --navy:#17324f; --navy2:#2c5177; --navy-soft:#eef2f7;
+    --accent:#9c5518; --accent-soft:#fbf3ea;
+    --line:#d9d6cd; --line2:#ebe8e0;
+    --green:#33604a; --green-soft:#eef4f0;
+    --red:#8c3030; --red-soft:#fbf0ef;
+  }
+  *{box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#fff; color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",-apple-system,sans-serif;
+    font-size:10pt; line-height:1.63;
+  }
+  .page{max-width:186mm; margin:0 auto;}
+
+  /* ---------- 封面 ---------- */
+  .cover{height:262mm; display:flex; flex-direction:column; justify-content:space-between; padding-top:6mm;}
+  .cover .top{border-top:3px solid var(--navy); padding-top:6mm;}
+  .cover .kicker{font-size:8.5pt; letter-spacing:.28em; color:var(--ink3); margin-bottom:4mm;}
+  .cover h1{font-size:27pt; line-height:1.28; margin:0 0 5mm; color:var(--navy); font-weight:700; letter-spacing:-.01em;}
+  .cover .sub{font-size:12pt; color:var(--ink2); line-height:1.6;}
+  .cover .rule{width:38mm; height:2px; background:var(--accent); margin:7mm 0;}
+  .cover .desc{font-size:10pt; color:var(--ink2); max-width:130mm;}
+  .cover .meta{border-top:1px solid var(--line); padding-top:5mm; margin-top:0; display:flex; gap:18mm; font-size:9pt; color:var(--ink3);}
+  .cover .meta b{display:block; color:var(--ink); font-weight:600; font-size:9.5pt; margin-top:1mm;}
+  .cover .figs{display:flex; gap:0; margin:0 0 11mm;}
+  .cover .figs div{flex:1; border-left:1px solid var(--line); padding-left:6mm;}
+  .cover .figs div:first-child{border-left:none; padding-left:0;}
+  .cover .figs .n{font-size:17pt; font-weight:700; color:var(--navy); line-height:1.2;}
+  .cover .figs .l{font-size:8pt; color:var(--ink3); margin-top:1mm; line-height:1.5;}
+
+  /* ---------- 目录 ---------- */
+  .toc h2{font-size:14pt; margin:0 0 4.5mm; color:var(--navy); border-bottom:2px solid var(--navy); padding-bottom:3mm;}
+  .toc ol{list-style:none; margin:0; padding:0; font-size:9.2pt;}
+  .toc li{display:flex; justify-content:space-between; padding:1.05mm 0; border-bottom:1px dotted var(--line);}
+  .toc li.lv1{font-weight:700; color:var(--navy); margin-top:2.6mm; font-size:9.8pt; border-bottom:none;}
+  .toc li.lv2{padding-left:6mm; color:var(--ink2);}
+
+  /* ---------- 正文 ---------- */
+  h2.ch{break-before:page; font-size:15.5pt; color:var(--navy); margin:0 0 4mm; padding-bottom:2.5mm; border-bottom:2px solid var(--navy); font-weight:700;}
+  h2.ch .n{color:var(--accent); margin-right:4mm; font-size:13pt;}
+  h3{font-size:11.5pt; color:var(--navy); margin:5mm 0 2mm; font-weight:700; padding-left:3mm; border-left:3px solid var(--accent); break-after:avoid;}
+  h4{font-size:10pt; margin:3.2mm 0 1.2mm; color:var(--ink); font-weight:700; break-after:avoid;}
+  p{margin:1.7mm 0; text-align:justify;}
+  ul,ol{margin:1.7mm 0; padding-left:5.5mm;}
+  li{margin:.75mm 0; text-align:justify;}
+  strong{font-weight:700; color:var(--ink);}
+  em{font-style:normal; background:linear-gradient(transparent 62%, #f2e3cd 62%); padding:0 1px;}
+
+  table{width:100%; border-collapse:collapse; margin:2.4mm 0; font-size:8.2pt; line-height:1.5;}
+  th,td{border:1px solid var(--line); padding:1.3mm 1.8mm; text-align:left; vertical-align:top;}
+  th{background:var(--navy-soft); color:var(--navy); font-weight:600; font-size:8.2pt;}
+  tbody tr:nth-child(even){background:#fafaf7;}
+  td.k{font-weight:600; color:var(--navy); white-space:nowrap;}
+
+  .lead{font-size:10pt; color:var(--ink2); border-left:3px solid var(--accent); padding:1.8mm 3mm 1.8mm 4mm; margin:2.4mm 0 3.2mm; background:var(--accent-soft);}
+  .note{background:#f7f6f2; border:1px solid var(--line2); border-radius:2px; padding:2mm 3mm; margin:2.4mm 0; font-size:8.8pt; color:var(--ink2);}
+  .note b{color:var(--navy);}
+  .warn{border-left:3px solid var(--red); background:var(--red-soft); padding:2mm 3mm; margin:2.4mm 0; font-size:8.8pt;}
+  .warn b{color:var(--red);}
+  .ok{border-left:3px solid var(--green); background:var(--green-soft); padding:2mm 3mm; margin:2.4mm 0; font-size:8.8pt;}
+  .ok b{color:var(--green);}
+
+  .pb{break-before:page;}
+  .avoid{break-inside:avoid;}
+
+  .flow{margin:2.4mm 0; font-size:8.4pt;}
+  .flow .step{display:flex; gap:3mm; padding:1.05mm 0; border-bottom:1px dotted var(--line);}
+  .flow .step .i{flex:0 0 6mm; color:var(--accent); font-weight:700;}
+  .flow .step .a{flex:0 0 58mm; color:var(--ink);}
+  .flow .step .b{flex:1; color:var(--ink2);}
+
+  .kv{display:grid; grid-template-columns:repeat(4,1fr); gap:0; margin:3mm 0; border:1px solid var(--line);}
+  .kv div{padding:1.6mm 2.6mm; border-right:1px solid var(--line);}
+  .kv div:last-child{border-right:none;}
+  .kv .n{font-size:12pt; font-weight:700; color:var(--navy); line-height:1.2;}
+  .kv .l{font-size:7.6pt; color:var(--ink3); margin-top:.8mm; line-height:1.4;}
+
+  .foot{margin-top:6mm; padding-top:2mm; border-top:1px solid var(--line); font-size:7.8pt; color:var(--ink3);}
+  .tag{display:inline-block; font-size:7.5pt; padding:.3mm 1.6mm; border:1px solid var(--line); border-radius:2px; color:var(--ink3); margin-right:1mm;}
+  .tag.new{background:var(--green-soft); color:var(--green); border-color:#cfdfd5;}
+  .tag.old{background:#f4f3ef; color:var(--ink3);}
+  .src{font-size:7.6pt; color:var(--ink3); margin-top:1mm;}
+  figure{margin:2.8mm 0 4.2mm; break-inside:avoid; text-align:center;}
+  figure img{max-width:100%; max-height:76mm; display:block; margin:0 auto; border:1px solid var(--line);}
+  figure.tall img{max-height:100mm;}
+  figure.wide img{max-height:93mm;}
+  figcaption{font-size:7.6pt; color:var(--ink3); margin-top:1.4mm; line-height:1.55; text-align:left;}
+  figcaption b{color:var(--navy); font-weight:600; margin-right:2.5mm;}
+  figcaption .cr{color:#a8a8a1;}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ================= 封面 ================= -->
+<div class="cover">
+  <div class="top">
+    <div class="kicker">工 程 场 景 数 字 化 · 资 料 汇 编</div>
+    <h1>徐州港<br>工程场景数字化</h1>
+    <div class="rule"></div>
+    <div class="sub">从一份内河大港的四份工程方案，<br>看一个传统散货港区是怎么被一点点数字化的</div>
+    <div class="desc" style="margin-top:8mm;">
+      底稿来源：《顺堤河作业区一期功能完善项目——配套建设智慧监控系统解决方案》（2020.10）、《顺堤河作业区智慧港口工程一期项目建设方案》（2021.04）、《徐州大宗供应链综合服务平台项目可行性研究报告 V4.5》、《徐州港集团无人值守智能称重系统技术方案》（2022.02）。
+      基本盘信息另经企业官网、政府与行业媒体公开报道核校。
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="figs">
+      <div><div class="n">7020<span style="font-size:9pt;font-weight:400;"> m</span></div><div class="l">集团五大港区<br>码头岸线合计</div></div>
+      <div><div class="n">4000<span style="font-size:9pt;font-weight:400;"> 万吨</span></div><div class="l">年综合吞吐能力<br>（集团口径）</div></div>
+      <div><div class="n">6948<span style="font-size:9pt;font-weight:400;"> 万吨</span></div><div class="l">2025 年货物吞吐量<br>同比 +15.7%</div></div>
+      <div><div class="n">7<span style="font-size:9pt;font-weight:400;"> 个</span></div><div class="l">本资料梳理的<br>现场作业场景</div></div>
+    </div>
+
+    <div class="meta">
+      <div>资料性质<b>技术背景资料 · 内部阅读</b></div>
+      <div>整理日期<b>2026 年 11 月</b></div>
+      <div>篇幅<b>正文四章 + 三个附录</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 目录 ================= -->
+<div class="pb"></div>
+<div class="toc">
+<h2>目 录</h2>
+<ol>
+  <li class="lv1"><span>第一章　徐州港基本盘</span><span></span></li>
+  <li class="lv2"><span>1.1　地理与行业位置</span><span>3</span></li>
+  <li class="lv2"><span>1.2　组织架构与港区格局</span><span>3</span></li>
+  <li class="lv2"><span>1.3　规模指标：四层口径不能混用</span><span>5</span></li>
+  <li class="lv2"><span>1.4　货种结构与集疏运方式</span><span>5</span></li>
+  <li class="lv2"><span>1.5　吞吐量轨迹</span><span>6</span></li>
+  <li class="lv2"><span>1.6　数字化建设脉络</span><span>6</span></li>
+
+  <li class="lv1"><span>第二章　工程场景数字化：七个现场</span><span></span></li>
+  <li class="lv2"><span>2.1　进港计量与闸口——把磅房的人撤掉</span><span>7</span></li>
+  <li class="lv2"><span>2.2　堆场与货位——让货堆在系统里有坐标</span><span>8</span></li>
+  <li class="lv2"><span>2.3　装卸与设备——从机侧操作到远程集控</span><span>9</span></li>
+  <li class="lv2"><span>2.4　安防与环保——从人巡到规则巡检</span><span>11</span></li>
+  <li class="lv2"><span>2.5　车船在途——三种运输方式汇到一条时间轴</span><span>12</span></li>
+  <li class="lv2"><span>2.6　指挥调度与数字孪生——把七个现场装进一张图</span><span>13</span></li>
+  <li class="lv2"><span>2.7　对外服务与多式联运——客户那一端</span><span>14</span></li>
+
+  <li class="lv1"><span>第三章　跨场景技术底座</span><span></span></li>
+  <li class="lv2"><span>3.1　感知设备谱系　3.2　数据接入　3.3　数据模型</span><span>16</span></li>
+  <li class="lv2"><span>3.4　建模精度分级　3.5　可靠性与容错</span><span>17</span></li>
+
+  <li class="lv1"><span>第四章　这套方案体现出的局限</span><span></span></li>
+  <li class="lv2"><span>4.1　事实层：三处自相矛盾</span><span>18</span></li>
+  <li class="lv2"><span>4.2　方法层：四个结构性偏差</span><span>18</span></li>
+  <li class="lv2"><span>4.3　边界层：三个外部依赖</span><span>19</span></li>
+
+  <li class="lv1"><span>附录</span><span></span></li>
+  <li class="lv2"><span>A　术语表　B　指标口径对照</span><span>20</span></li>
+  <li class="lv2"><span>C　资料来源　D　底稿采信说明</span><span>20–21</span></li>
+</ol>
+
+<div class="note" style="margin-top:10mm;">
+<b>怎么读这份材料。</b>第一章解决"这是个什么样的港口"，不熟悉背景的话先看这一章。第二、三章是主体，按现场场景展开，每个场景都遵循同一结构：<em>改造前的现场 → 数字化做法 → 设备与数据 → 做到了什么程度</em>，可以按需跳读。第四章是整理过程中发现的矛盾与偏差，如果你要判断"哪些做法值得学、哪些是方案里的漂亮话"，先看第四章再看前面，效率更高。
+</div>
+</div>
+
+<!-- ================= 第一章 ================= -->
+<h2 class="ch"><span class="n">01</span>徐州港基本盘</h2>
+
+<p class="lead">徐州港不是一个港，是一个"一城一港一集团"整合出来的港口群。理解这一点，后面所有方案里的"作业区""港区""集团"才不会被混着读。</p>
+
+<h3>1.1　地理与行业位置</h3>
+
+<p>徐州港位于江苏省徐州市，处在<strong>京杭运河与陇海铁路、京沪铁路的交汇点</strong>，是"北煤南运、西煤东输"通道上的关键中转节点。京杭运河徐州段境内长 181.16 公里，北接微山湖、南连骆马湖，为二级航道，是全线通行条件最好、货物流量最大的航段之一，每年约 1.5 亿吨运量由此通过。</p>
+
+<p>行业位置上，徐州港是全国 36 个内河主要港口之一、内河十大枢纽港之一，也是<strong>京杭运河上规模最大的港口</strong>；运营主体江苏徐州港务（集团）有限公司为国家 5A 级物流企业、3A 级信用单位，是国家级多式联运示范工程、江苏省重点物流企业。</p>
+
+<div class="note">
+<b>一处口径差异需留意。</b>较早的公开资料与前三份工程方案普遍写作"全国 28 个内河主要港口"，而集团官网现行表述为"全国 36 个内河主要港口"。这是不同规划期的名录口径差异，引用时建议采用"全国内河主要港口之一、内河十大枢纽港之一"这种不落数字的写法，或注明"36 个（现行名录）"。
+</div>
+
+<h3>1.2　组织架构与港区格局</h3>
+
+<figure>
+<img src="file:///D:/周子轩/2026/工创赛2026/文字材料/_extract/imgs/final/fig1_gate.png" alt="图1-1">
+<figcaption><b>图 1-1</b>顺堤河作业区入口，门架标注"淮海国际陆港铁水联运中心"。<span class="cr">　来源：交汇点新闻</span></figcaption>
+</figure>
+
+<p>徐州港务集团由<strong>徐州市交通控股集团有限公司控股、山西晋能控股集团有限公司参股</strong>。2020 年前后，徐州市完成对港务集团的战略性重组，按"一城一港一集团"和港口一体化的思路，把原先分散的港区收拢到一个平台上。</p>
+
+<p>整合的直接动作是两个老港区的退出：<strong>孟家沟港、万寨港先后完成收储与搬迁</strong>，业务并入顺堤河作业区；2020 年 12 月 25 日顺堤河疏港铁路开通，港区由此具备"铁公水"多式联运的全部集疏运功能。整合之后，集团形成以<strong>顺堤河、双楼、邳州</strong>三个港区为支点的布局，官网口径则表述为"下辖五大港区"。</p>
+
+<table class="avoid">
+<thead><tr><th style="width:17%">层级</th><th style="width:26%">名称</th><th>定位与现状</th></tr></thead>
+<tbody>
+<tr><td class="k">规划</td><td>《徐州港总体规划（2035 年）》</td><td>2022 年 3 月经交通运输部、省政府联合批复，布局为"一港六区"：徐州港区（核心）、邳州、丰县、沛县、新沂、睢宁</td></tr>
+<tr><td class="k">集团</td><td>江苏徐州港务（集团）有限公司</td><td>五大港区、四条铁路专用线；本资料涉及的全部工程方案均在此层级下发生</td></tr>
+<tr><td class="k">支点港区</td><td>顺堤河 / 双楼 / 邳州</td><td>顺堤河＝煤炭铁水联运与能源保供（一期）、集装箱与件杂货（二期）；双楼＝集装箱、外贸、件杂货、滚装；邳州＝大型现代化煤港</td></tr>
+<tr><td class="k">已退出</td><td>万寨港 / 孟家沟港</td><td>2020 年前后完成收储搬迁，业务并入顺堤河；万寨港曾为全国内河最大煤炭输出港</td></tr>
+</tbody>
+</table>
+
+<p><strong>顺堤河作业区</strong>是本资料的主角。它 2019 年被确定为淮海国际陆港铁水联运中心，是徐州"亿吨大港"的核心水运载体，也是淮海国际陆港"一港双核"中的水港一核。一期以煤炭铁水联运、能源保供为核心功能；二期转向集装箱、件杂货与多式联运，形成散货与集装箱双轮驱动的格局。</p>
+
+<div class="pb"></div>
+<h3>1.3　规模指标：四层口径不能混用</h3>
+
+<p>这是读徐州港资料最容易出错的地方。同一个"徐州港"，在集团、作业区、一期工程、二期工程四个层级上的数字完全不同，混用会得出荒谬结论（比如拿集团 4000 万吨的吞吐能力去描述一个 1400 万吨的作业区）。下面把四层摊开。</p>
+
+<table class="avoid">
+<thead><tr><th style="width:15%">口径</th><th style="width:9%">岸线</th><th style="width:13%">泊位</th><th style="width:15%">陆域 / 堆存</th><th style="width:13%">铁路专用线</th><th>吞吐能力</th></tr></thead>
+<tbody>
+<tr>
+  <td class="k">集团<br>（五大港区合计）</td>
+  <td>7020 m</td>
+  <td>44 个<br>生产性泊位</td>
+  <td>235 万 m²<br>堆存 500 万吨</td>
+  <td>4 条，合计约 22 km</td>
+  <td>年综合吞吐能力 4000 万吨</td>
+</tr>
+<tr>
+  <td class="k">顺堤河作业区<br>一期</td>
+  <td>966 m</td>
+  <td>12 个<br>2000 吨级</td>
+  <td>1593 亩<br>（约 106 万 m²）</td>
+  <td>11.6 km，直通堆场</td>
+  <td>设计年吞吐 1400 万吨</td>
+</tr>
+<tr>
+  <td class="k">顺堤河作业区<br>二期</td>
+  <td>1094.6 m</td>
+  <td>12 个<br>2000 吨级</td>
+  <td>88.5 万 m²</td>
+  <td>与一期共用疏港铁路</td>
+  <td>码头设计年通过 947 万吨<br>年吞吐量 836 万吨</td>
+</tr>
+<tr>
+  <td class="k">徐州港<br>（一港六区）</td>
+  <td colspan="2">生产性泊位 308 个</td>
+  <td>—</td>
+  <td>—</td>
+  <td>全市港口综合通过能力 10242 万吨（2025 年底）</td>
+</tr>
+</tbody>
+</table>
+
+<div class="warn">
+<b>底稿里有一处归因错误，需要记住。</b>《智慧监控系统解决方案》第 1.2 节写"徐州港顺堤河作业区，陆域面积 235 万平方米、铁路专用线 22.1 公里、码头岸线 7020 米、各类生产性泊位 44 个、堆存能力 500 万吨，年综合吞吐能力 4000 万吨"。这五组数字与集团官网对<strong>五大港区合计</strong>的描述逐字一致，却被安在了顺堤河作业区一家头上。顺堤河一期实际是 966 米岸线、12 个泊位、1400 万吨。同节又说顺堤河"共 10 个堆场、每个堆场 10 个货位"，与 235 万 m² 的陆域也对不上。引用这组数字时务必区分层级。
+</div>
+
+<div class="kv">
+  <div><div class="n">1593 亩</div><div class="l">顺堤河一期占地</div></div>
+  <div><div class="n">65 台套</div><div class="l">大型装卸设备<br>（翻车机、斗轮机、装船机等）</div></div>
+  <div><div class="n">4 条</div><div class="l">自动化生产线<br>串联全部设备</div></div>
+  <div><div class="n">18.12 亿元</div><div class="l">顺堤河二期投资<br>2026 年完工进入设备调试</div></div>
+</div>
+
+<h3>1.4　货种结构与集疏运方式</h3>
+
+<p>徐州港的传统底色是<strong>煤炭</strong>。进港货物长期以煤炭和矿建材料为主，占比一度超过九成。货源覆盖山西、陕西、河南、河北、山东、内蒙古、安徽等地，经港口中转后由水路输往江苏、上海、浙江。港口同时是首批国家应急煤炭储备点之一。</p>
+
+<p>近年的结构性变化比总量变化更值得注意：煤炭、矿建等传统散货占比明显下降，钢材、粮食、木材、集装箱等高附加值货源比重上升。业务模式上，港口从单纯装卸向"矿—港—厂"直营、"一箱到底"、"散改集"、ICT（内陆集装箱码头）等方向延伸，并开通了中欧班列外贸集装箱与多条水运集装箱航线。</p>
+
+<table class="avoid">
+<thead><tr><th style="width:14%">集疏运方式</th><th style="width:30%">设施条件</th><th>典型业务</th></tr></thead>
+<tbody>
+<tr><td class="k">铁路</td><td>4 条专用线，合计约 22 km；顺堤河 11.6 km 直通堆场</td><td>煤炭铁水联运、35 吨敞顶箱直装船、中欧班列、海铁联运班列</td></tr>
+<tr><td class="k">公路</td><td>疏港公路接入区域路网</td><td>散货短驳、件杂货、集装箱集卡</td></tr>
+<tr><td class="k">水路</td><td>京杭运河二级航道，2000 吨级泊位</td><td>内河集装箱航线、江海河联运、ICT 陆改水</td></tr>
+</tbody>
+</table>
+
+
+<h3>1.5　吞吐量轨迹</h3>
+
+<table class="avoid">
+<thead><tr><th style="width:12%">年份</th><th style="width:22%">货物吞吐量</th><th style="width:22%">集装箱</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td class="k">2002</td><td>1199.58 万吨</td><td>—</td><td>28 个泊位，其中 2000 吨级 10 个</td></tr>
+<tr><td class="k">2016–2020</td><td>累计 8800 万吨</td><td>—</td><td>"十三五"期间；完成万寨港、孟家沟港收储搬迁</td></tr>
+<tr><td class="k">2021</td><td>—</td><td>—</td><td>首条内河集装箱航线"徐州港—太仓港"开通；率先实现 35 吨敞顶箱直接装船</td></tr>
+<tr><td class="k">2024</td><td>6007.48 万吨</td><td>28.67 万标箱</td><td>新增嘉兴、济南等 4 条航线；外贸集装箱进港突破 2609 标箱</td></tr>
+<tr><td class="k">2025</td><td><strong>6948 万吨</strong>（+15.7%）</td><td>多式联运 57.8 万标箱</td><td>全市港口综合通过能力达 10242 万吨；4 条海铁联运班列稳定开行</td></tr>
+</tbody>
+</table>
+
+<p class="src">注：2021 年数据公开报道未见完整口径，故留空。另有部分商业网站称"2025 年徐州港吞吐量超 1.38 亿吨"，与政府口径的 6948 万吨差距悬殊，前者疑为全市港口通过能力或含非港口口径的混算，不建议引用。</p>
+
+<h3>1.6　数字化建设脉络</h3>
+
+<p>四份底稿材料不是并列的四个方案，而是同一条建设线上的四个断面。把公开信息补进来后，这条线大致如下：</p>
+
+<table class="avoid">
+<thead><tr><th style="width:13%">时间</th><th style="width:34%">事件</th><th>本资料对应材料</th></tr></thead>
+<tbody>
+<tr><td class="k">2019</td><td>顺堤河作业区被确定为淮海国际陆港铁水联运中心</td><td>—</td></tr>
+<tr><td class="k">2020.09</td><td>交控集团完成对港务集团的战略重组；万寨港、孟家沟港收储搬迁</td><td>—</td></tr>
+<tr><td class="k">2020.10</td><td>《配套建设智慧监控系统解决方案》编制，三阶段、概算 7925 万元</td><td>智慧监控方案</td></tr>
+<tr><td class="k">2020.12</td><td>顺堤河疏港铁路开通，具备铁公水全部集疏运功能</td><td>—</td></tr>
+<tr><td class="k">2021.01</td><td>"徐州港—太仓港"内河航线开通</td><td>—</td></tr>
+<tr><td class="k">2021.04</td><td>《智慧港口工程一期项目建设方案》编制，16 项建设内容</td><td>智慧港口一期方案</td></tr>
+<tr><td class="k">2022.02</td><td>无人值守智能称重系统技术方案定稿</td><td>称重方案</td></tr>
+<tr><td class="k">2022.03</td><td>《徐州港总体规划（2035 年）》获批，"一港六区"</td><td>—</td></tr>
+<tr><td class="k">2022 年中</td><td>智慧港口一期工程通过验收，列入 2022—2025 年全省智慧港口建设重点项目</td><td>—</td></tr>
+<tr><td class="k">2023–2025</td><td>供应链平台可研编制（V4.5 版），四大平台、980 万元</td><td>可研报告</td></tr>
+<tr><td class="k">2025</td><td>吞吐量 6948 万吨；铁海联运"一单制"持续落地</td><td>—</td></tr>
+<tr><td class="k">2026</td><td>顺堤河二期完工，设备进入调试；二期 4 套智能闸口系统完成主体安装</td><td>—</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<b>一条值得注意的节奏。</b>智慧监控方案（2020.10）与智慧港口一期方案（2021.04）相隔仅半年，前者是"配套工程"，后者是"主体工程"，两者在指挥中心、网络、大屏、视频监控上高度重叠。从公开报道看，最终落地验收的是"智慧港口一期"，起实施作用的是徐州交控智能科技。这解释了为什么两份方案有大量重复内容——它们更像同一条线的两轮迭代，而不是两个独立项目。
+</div>
+
+<!-- ================= 第二章 ================= -->
+<h2 class="ch"><span class="n">02</span>工程场景数字化：七个现场</h2>
+
+<p class="lead">这一章按现场作业的顺序走一遍：车船进港怎么计量、货物在堆场怎么被管住、装卸设备怎么被远程操纵、安防环保怎么巡、在途车船怎么被看见、这些怎么汇到一张图、最后客户那一端能拿到什么。每个场景都按"改造前的现场 → 数字化做法 → 设备与数据 → 做到了什么程度"展开。</p>
+
+<h3>2.1　进港计量与闸口——把磅房的人撤掉</h3>
+<figure class="wide">
+<img src="file:///D:/周子轩/2026/工创赛2026/文字材料/_extract/imgs/final/fig2_scale.png" alt="2-1">
+<figcaption><b>图 2-1</b>无人值守地磅系统工作台：左侧磅位实时状态，中部过衡任务队列，右下异常记录。<span class="cr">　来源：底稿称重方案</span></figcaption>
+</figure>
+
+
+<h4>改造前的现场</h4>
+<p>散货港区的第一道关口是地磅。改造前，一辆重卡进港要经过取卡、上磅、司磅员目视确认、手工录入车号与吨位、打印磅单、放行，<strong>单车上磅 40–50 秒</strong>；磅房需要司磅员三班倒，夜间大车集中到港时排长队。更麻烦的是作弊：压边、多车同时上磅、套牌、换卡，一年下来是笔糊涂账。底稿方案里给了一个粗算模型——一天过磅 60 车、每吨 500 元、5% 车辆作弊、每车偷逃 3 吨，年损失约 <strong>164.25 万元</strong>。这个模型不必当真，但它点出了这门生意的性质：<em>计量的可信度直接等于钱</em>。</p>
+
+<h4>数字化做法</h4>
+<p>核心是把整个过磅过程拆成七个可被传感器判断的状态，用流程替代人眼：</p>
+
+<div class="flow">
+  <div class="step"><div class="i">1</div><div class="a">雷达检测车辆上磅、判定方向</div><div class="b">开启 RFID 读卡与车牌识别；红灯亮，阻止后车跟进</div></div>
+  <div class="step"><div class="i">2</div><div class="a">RFID 卡号与识别车牌双重比对</div><div class="b">向集控中心查任务计划；无计划则语音劝离，有计划才抬杆</div></div>
+  <div class="step"><div class="i">3</div><div class="a">雷达检测车头、车尾是否被遮挡</div><div class="b">判断是否完全上磅、是否有车跟磅；语音提示"停靠中间"</div></div>
+  <div class="step"><div class="i">4</div><div class="a">检测车辆是否停稳</div><div class="b">未停稳则语音提示；停稳才进入称重</div></div>
+  <div class="step"><div class="i">5</div><div class="a">连续读取 3 次稳定吨位后自动保存</div><div class="b">用重复采样替代人工判断读数稳定</div></div>
+  <div class="step"><div class="i">6</div><div class="a">抓拍过磅图像，与称重数据同步保存</div><div class="b">自动打印磅单，下磅道闸抬杆</div></div>
+  <div class="step"><div class="i">7</div><div class="a">车辆完全下磅，落杆</div><div class="b">绿灯放行后车，回到状态 1</div></div>
+</div>
+
+<p>与之配套的还有三个工程细节，往往比流程本身更决定成败：</p>
+<ul>
+<li><strong>双重验证</strong>：RFID 与车牌识别互为校验，单源失效时仍可判定。这比"把识别模型精度再提高两个点"更工程化。</li>
+<li><strong>离线容错</strong>：称重前把任务信息缓存到本地；断网时数据与任务 ID 关联存本地，网络恢复后自动校验并补传。<em>港区网络不可能不出问题，这条设计让业务不中断。</em></li>
+<li><strong>故障降级</strong>：集成出现故障时立即切手动称重，由人工完成过磅并留下记录。</li>
+</ul>
+
+<h4>设备与数据</h4>
+<table class="avoid">
+<thead><tr><th style="width:22%">子系统</th><th style="width:38%">承担的动作</th><th>关键点</th></tr></thead>
+<tbody>
+<tr><td class="k">称重业务</td><td>七步流程编排、任务匹配、异常提示</td><td>与生产系统对接取任务，而非孤立称重</td></tr>
+<tr><td class="k">雷达防作弊</td><td>判定车辆位置与状态，控制道闸与语音</td><td>防跟车、防压边、防未完全上磅</td></tr>
+<tr><td class="k">RFID / 车牌识别</td><td>双重识别与关联</td><td>RFID 读距 7–10 m；车牌走摄像机 SDK</td></tr>
+<tr><td class="k">视频监控</td><td>过磅全程录像，本地与远程回放</td><td>用于事后定责与纠纷处理</td></tr>
+<tr><td class="k">语音播报</td><td>每个环节给司机对应提示</td><td>把流程状态"翻译"给不熟悉系统的人</td></tr>
+<tr><td class="k">LED 屏</td><td>显示任务信息与称重结果</td><td>数据对司机透明，减少争议</td></tr>
+<tr><td class="k">数据交换接口</td><td>Web Service 对接生产系统、闸口</td><td>称重不是孤岛，是生产链条的一环</td></tr>
+</tbody>
+</table>
+
+<p>现场形态上，这套设备被集成进一根"智慧立柱"：高点监控、RFID、信号灯、LED 屏、雷达、抓拍、语音、补光、道闸九类设备共杆。控制器为单片机 + ARM/Linux 的混合架构，通过 TCP/IP 与 MODBUS 对接多个终端，并与服务器保持心跳，异常时主动上报。<em>用结构集成换现场施工复杂度</em>，是很务实的选择。</p>
+
+<h4>做到了什么程度</h4>
+<div class="ok">
+<b>有实测数据的少数环节。</b>据 2026 年公开报道：单辆车过磅时长从 40–50 秒压缩至 <strong>20–30 秒</strong>，效率提升超 50%；实现 24 小时无人值守，一期<strong>减少地磅岗位 5 人</strong>，人工成本下降约 <strong>20%</strong>；改造后的 2022 年 1 月，单月过磅量较上年同期增长 7.2 万吨。
+</div>
+
+<p><strong>闸口</strong>是同一套逻辑的延伸：车牌自动识别放行、雷达替代地感线圈实现感应抬杆与防砸、与汽车衡联动实现"过磅—放行"一体。二期进一步上了 AI 箱号识别摄像机与 4 套智能闸口系统，目标是"进港登记、自动称重、装卸指引、出港结算"全程无人化闭环。</p>
+
+
+<h3>2.2　堆场与货位——让货堆在系统里有坐标</h3>
+
+<h4>改造前的现场</h4>
+<p>散货堆场是数字化最难啃的地方，因为它的"库存"是会流动的实体。一个煤堆今天在这里、明天被取走一半、后天又并了另一家的煤。改造前，盘库靠人工丈量加经验估算，或委托第三方测绘，<strong>耗时长、误差大、频次低</strong>；货位边界记在纸上或记在老师傅脑子里；调度指令下了以后，装载机走错位、串货、超界作业都无从实时发现。</p>
+
+<h4>数字化做法</h4>
+<p>三条线并行：给货位定坐标、给货堆建模型、给堆场加感知。</p>
+
+<h4>一、给货位定坐标</h4>
+<ul>
+<li>用 <strong>DGPS（差分 GPS）</strong>对库存货垛做精确点定位，定位后自动在 GIS 图上绘制货垛图形，定位精度 <strong>0.5 米</strong>。</li>
+<li>每班次作业结束后，工作人员持手持终端对当班发生作业的货位<strong>重新定位</strong>，按顺（逆）时针逐个测特征点并上传。<em>这是整个方案里唯一一处"数字模型与现实世界校准"的机制</em>，而且靠人工。</li>
+<li>作业前在终端上为装载机划定作业区域，车辆位置与该区域实时比对，越界即报警。装载机通过射频扫描读取车辆卡，自动匹配作业计划。</li>
+</ul>
+
+<h4>二、给货堆建模型</h4>
+<p>基于数字孪生对堆场做三维建模，在模型上展现实时堆存情况，并给每堆煤挂"数字化标签"：煤种等级、所属客户、存放时间、存放量。堆场内的作业车、叉车安装高精度北斗定位模块，水平精度达分米级，可获取车道级定位，实现场内位置追踪与轨迹追溯。</p>
+
+<p>更进一步的是盘库方式的改变：<strong>用搭载北斗高精度定位的航测无人机巡航一圈完成动态盘煤</strong>，替代人工丈量与第三方测算。这是公开报道里明确提到的成效，也是这套体系里"用机器替代一次高成本人工"最典型的例子。</p>
+
+<h4>三、给堆场加感知</h4>
+<ul>
+<li><strong>热成像测温</strong>：双光谱云台中载云台对燃煤实时测温，支持 256 个预置点（其中 100 个可配测温），按"一次设备"为线索定时自动巡视，记录每个设备的巡视结果；超过阈值联动报警。目标很明确——防煤堆自燃。</li>
+<li><strong>堆场货位安全预警</strong>：与监控系统、生产管理系统对接，各相关方可依据商务单号、合同号查看货物实时监控数据，出现异常状态时预警。</li>
+<li><strong>三维场景</strong>：1:1 高仿真建模，配合货位视频监控，点模型上的摄像头即调现场画面。</li>
+</ul>
+
+<h4>做到了什么程度</h4>
+<table class="avoid">
+<thead><tr><th style="width:26%">指标</th><th style="width:24%">数值</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td class="k">货位定位精度</td><td>0.5 m</td><td>DGPS 点定位，班次级人工复测</td></tr>
+<tr><td class="k">场内车辆定位</td><td>分米级（车道级）</td><td>北斗高精度模块</td></tr>
+<tr><td class="k">测温预置点</td><td>256 个（100 个可测温）</td><td>定时自动巡视 + 阈值报警</td></tr>
+<tr><td class="k">盘库方式</td><td>无人机航测替代人工丈量</td><td>公开报道确认已落地</td></tr>
+</tbody>
+</table>
+
+<div class="warn">
+<b>这里是全案最脆弱的一环。</b>货位边界靠"每班次人工重测"来维持，意味着数字堆场与现实堆场之间的一致性完全依赖人的执行率。一旦某班漏测、或作业中途并堆未记录，模型就开始漂移，而系统本身没有任何机制能发现"我错了"。真正意义上的数字孪生需要自动闭环（如激光扫描、例行无人机巡检回传比对），这套方案停在了半自动。
+</div>
+
+
+<h3>2.3　装卸与设备——从机侧操作到远程集控</h3>
+<h4>改造前的现场</h4>
+<p>散货码头的装卸是一条"设备链"：翻车机卸车 → 皮带机输送 → 堆取料机堆存或取料 → 装船机装船。改造前，各设备就地操作或机侧操作，操作员分散在粉尘、噪声、高处环境里；设备之间靠对讲机与经验衔接，流程启停要逐台确认；设备运行时长、电量、作业量靠人工抄表统计。</p>
+
+<h4>数字化做法</h4>
+
+<h4>一、输煤通道的信息化与集控</h4>
+<p>对装船机、皮带机、斗轮机、翻车机、螺旋机、码头、堆场等基础设施做信息化改造，把<strong>中控室自动操作、集中手动操作、现场机侧操作</strong>三种方式整合到一套体系里，实现港机设备的远程智能控制。列车箱号智能识别，流程作业中的实时管理、设备控制、系统操作、流程画面与图形监控同步上线。</p>
+
+<p>与之配套的是"管控一体化"：把汽车管理、船舶管理、作业计划管理、吞吐量统计、车船停时分析，与"各设备、各作业是否按计划状态运行"的控制报警放在同一平台上。接口层能看到卸车作业单，核对车次、股道、煤种、货位、作业线设备，并与斗轮机、皮带线联动，统计流程运行时间、电量、作业量，以及流程中每台设备的运行时间、电量、作业量。</p>
+
+<h4>二、料斗机 5G + 北斗远程控制（示范应用）</h4>
+<p>这是方案里少数带"先进技术示范"标签的子项。做法是：现场设 PLC 智能控制系统、视频监控、料斗称重管理、语音指挥、远程管理五套系统，对作业区域做 5G 信号覆盖以实现低时延传输，用北斗做精确定位，通过料斗称重传感精准把控放料重量，实现现场放料无人员坐班。</p>
+
+<div class="note">
+<b>为什么是 5G。</b>远程控制装船放料，操作员看到的画面与手上的动作之间不能有明显延迟，否则"看到满仓"和"停止放料"之间会多放几十公斤。这个场景对时延敏感，5G 的低时延特性才有落点——这是少数几个"技术选型与场景真实匹配"的例子。
+</div>
+
+<h4>三、岸桥智能理货</h4>
+<p>集装箱环节的自动化改造。在岸桥、场桥、闸口安装智能识别摄像机，通过 AI 视觉完成：<strong>箱号识别、箱门朝向识别、车顶号识别、箱型 ISO 代码识别、着箱位置识别、验残抓拍</strong>，数据回传集中控制系统，由控制中心做校验、装载位置录入、箱号补录、箱体定损、设备状态监控与作业统计。</p>
+
+<p>效果是作业方式的改变：从"现场人工确认"变为"计算机智能确认"，从"一人一条作业线"变为"一人多条作业线"，理货信息与装卸作业同步，理货的公正性也因数据留痕而增强。</p>
+
+<h4>四、变电所等设施的巡检机器人</h4>
+<p>输配电设备数量多、视角受限，用固定枪机覆盖需要大量点位。方案改用<strong>轨道巡检机器人</strong>：合金轨道 + 行走/升降/旋转机构，挂载高清摄像头、红外热像仪、局放传感器、拾音器；通过预置位实现视频巡视，支持定时自动巡检、自定义巡检预案、人工遥控、后台智能分析（开关状态识别、仪表读数识别）。<em>用"移动"替代"堆叠"</em>，在点位多、视角差的场景里是更经济的选择。</p>
+
+<h4>做到了什么程度</h4>
+<table class="avoid">
+<thead><tr><th style="width:22%">环节</th><th style="width:36%">数字化程度</th><th>边界</th></tr></thead>
+<tbody>
+<tr><td class="k">输煤通道</td><td>三级操作模式整合、远程控制、箱号识别、流程可视化</td><td>以"可控可看"为主，尚未到自动决策</td></tr>
+<tr><td class="k">料斗机</td><td>5G + 北斗远程放料，称重闭环，无人坐班</td><td>示范应用，单点突破</td></tr>
+<tr><td class="k">岸桥理货</td><td>六类识别全自动，一人多线</td><td>集装箱环节成熟度最高</td></tr>
+<tr><td class="k">设备巡检</td><td>机器人自动巡检 + 仪表识别</td><td>以替代人工巡视为主</td></tr>
+<tr><td class="k">设备管理</td><td>运行时长/电量/作业量统计，按维保方案自动提醒</td><td>数据用于提醒，尚未做劣化预测</td></tr>
+</tbody>
+</table>
+
+<p>二期方向已经明确：岸桥远程控制、轨道吊半自动化作业、智能化集装箱堆场、智能理货、集控中心。也就是说，一期把"看得见、控得住"做完，二期才真正进"少人化"。</p>
+
+
+<h3>2.4　安防与环保——从人巡到规则巡检</h3>
+<figure>
+<img src="file:///D:/周子轩/2026/工创赛2026/文字材料/_extract/imgs/final/fig4_dust.jpeg" alt="2-3">
+<figcaption><b>图 2-3</b>港区内部道路，左侧为散货堆场的挡风抑尘网。<span class="cr">　来源：底稿智慧监控方案</span></figcaption>
+</figure>
+
+
+<h4>改造前的现场</h4>
+<p>港区范围大、设备多、人货混杂。传统做法是保安定时巡查加值班室盯屏：摄像头数量上百，但没人能同时看住；堆场自燃、人员未戴安全帽、车辆超速、周界入侵这类事件，全靠"碰巧看到"或事后调录像。环保监测则是另一套体系，靠人工采样或少量监测站，数据滞后，与生产脱节。</p>
+
+<h4>数字化做法：五类视频分析</h4>
+<p>方案的做法不是"上更多摄像头"，而是<strong>在前端摄像机上加载分析规则</strong>，让摄像机自己判断并触发动作。落到五个具体场景：</p>
+
+<table class="avoid">
+<thead><tr><th style="width:18%">场景</th><th style="width:34%">技术手段</th><th>触发动作</th></tr></thead>
+<tbody>
+<tr><td class="k">道路事件</td><td>智能道路检测枪球一体机（安装高度 6 m）</td><td>超速检测、路口车辆分析，上报值班人员</td></tr>
+<tr><td class="k">安全帽佩戴</td><td>前端安全帽检测摄像机 + 音柱</td><td>未佩戴即抓拍、现场语音提示，支持人脸关联抓拍</td></tr>
+<tr><td class="k">燃煤堆场火情</td><td>热成像双光谱中载云台</td><td>区域最高/最低/平均温与温差监测，阈值报警；红外与可见光同存</td></tr>
+<tr><td class="k">变电所设备</td><td>轨道巡检机器人（红外 + 局放 + 拾音）</td><td>预置位巡视、开关与仪表识别、异常报警</td></tr>
+<tr><td class="k">出入口车辆</td><td>车牌识别 + 雷达防砸 + 道闸</td><td>员工车自动放行、访客车登记后放行、与汽车衡联动</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<b>一个容易忽略的工程判断。</b>安全帽检测明确要求"通过摄像机进行前端检测分析，无需后端智能服务器"。也就是把算力放在前端。<em>省的不只是服务器钱</em>——上百路视频全部回传中心做分析，带宽和存储成本远高于在边缘算完只回传结果。这个取舍在港口这种大范围场景里几乎是必然选择。
+</div>
+
+<h4>人员与周界</h4>
+<ul>
+<li><strong>访客全流程管控</strong>：公众号预约 → 登记人脸 → 按被访者所在区域和时段配置通行权限（人员通道、梯控、门禁）→ 刷脸通行 → 离开后自动清权；未预约者现场登记。特殊时期加体温筛查。进入被访区域后可做<strong>轨迹跟踪与定位</strong>，用于应急定位与事后排查。</li>
+<li><strong>安全巡查</strong>：把巡检路线、点位、频次、责任人固化到系统，扫码/定位打卡，异常上报形成闭环，解决"巡了没巡、巡到没巡到"。</li>
+<li><strong>应急广播与消防</strong>：分区管理，平时作公共广播，应急时按区域播报；消防按规范配置，与热成像、烟感等联动。</li>
+<li><strong>港区一张图与全景</strong>：制高点高空全景摄像机 + VR 技术，把生产区与生活区合成一张实景图，整体与细部联动；码头、泊位等大场景用全景拼接摄像机，解决"场景太大、摄像机太多、维护困难"。</li>
+</ul>
+
+<h4>环保：从"监测"到"溯源"</h4>
+<p>方案把环保做成四层：<strong>感知层</strong>（微型站 + 扬尘站 + 小型空气自动站组网）、<strong>平台层</strong>（无线回传、存储处理、异常甄别）、<strong>应用层</strong>（结合气象、地理信息与环境质量模型，做实时监控、污染源解析、空气质量预报预警）、<strong>质控体系</strong>（四级校准，全生命周期数据质控）。</p>
+
+<p>监测参数不止国标六项（PM10、PM2.5、SO₂、NO₂、CO、O₃），还包括 TVOC、氯气、硫化氢、氨气等特征污染物——这跟散货港的粉尘与货种特性直接相关。系统预留接口对接市级环保平台。</p>
+
+<div class="ok">
+<b>这一块的方法论比设备值钱。</b>"感知—平台—应用—质控"四层，加上"异常数据自动通知、定向管控、限时治理"的闭环，是环保类场景的通用骨架。尤其是<strong>质控层</strong>：传感器会漂移，没有校准体系的数据不能用于考核，这一条经常被忽略。
+</div>
+
+
+<h3>2.5　车船在途——三种运输方式汇到一条时间轴</h3>
+
+<h4>改造前的现场</h4>
+<p>"公铁水"三种方式各有一套信息系统，各管一段。船舶到哪了靠船代电话问；火车什么时候到靠铁路通知，往往到港才临时安排卸车计划，调度员"被动等货"，堆场排布和设备调配都很仓促；货车在路上跑，港区不知道它几点能到。结果是<strong>港口有产能，但排不出节奏</strong>。</p>
+
+<h4>数字化做法：三源接入</h4>
+<table class="avoid">
+<thead><tr><th style="width:14%">对象</th><th style="width:28%">数据来源</th><th>能拿到什么</th></tr></thead>
+<tbody>
+<tr><td class="k">船舶</td><td>AIS 数据（含对接船讯网等第三方）</td><td>实时位置、动态查询、历史轨迹、空重载、收发货人、航道畅通情况</td></tr>
+<tr><td class="k">车辆</td><td>车载 GPS + 无线通信</td><td>位置、轨迹、超速与危险驾驶、历史轨迹回放、作业区域越界报警</td></tr>
+<tr><td class="k">铁路</td><td>铁路预确报系统 / 铁水联运信息平台</td><td>预确报、股道现车、送重取空、收发货人、来港列车位置</td></tr>
+</tbody>
+</table>
+
+<p>三者接入后，才能回答一些以前答不了的问题：这条船几点靠、靠哪个泊位、对应的货在哪个堆场、接驳的火车几点到、装船机什么时候该空出来。<strong>多式联运的本质不是运输方式多，是时间轴要对齐。</strong></p>
+
+<h4>做到了什么程度</h4>
+<div class="ok">
+<b>这是全案成效最硬的一处。</b>铁水联运数字化信息平台打通铁路数据后，调度人员可<strong>提前约 10 小时</strong>获取列车预确报与货票信息（另一处表述为"提前数小时"，以 10 小时为准），据此提前规划货位与作业流程。统计显示，<strong>单趟列车在港停时从 10.79 小时压缩至 7.96 小时</strong>，压缩约 2.83 小时。
+</div>
+
+<p>与之配套的还有装车环节的匹配逻辑：车辆进港前预约登记并发卡（蓝牙卡、RFID、条码），进港自动称重并扫描车卡关联车号与货运计划；到作业场地由装载机读卡，系统自动匹配装载机作业计划与车辆作业计划，返回是否允许装卸；出港再自动称重，信息反馈生产理货系统，闸口收卡解除关联。整条链路把"一车货"从进港到出港的每个节点都留了痕。</p>
+
+<h3>2.6　指挥调度与数字孪生——把七个现场装进一张图</h3>
+<figure class="wide">
+<img src="file:///D:/周子轩/2026/工创赛2026/文字材料/_extract/imgs/final/fig5_control.png" alt="2-4">
+<figcaption><b>图 2-4</b>智慧物流调度中心，大屏为生产要素系统的三维港区，货堆属性与车辆轨迹叠加其上。<span class="cr">　来源：交汇点新闻</span></figcaption>
+</figure>
+
+
+<h4>这套东西的骨架</h4>
+<p>前面的场景各自产生数据，但数据不汇总就只是七套系统。徐州港的做法是建一个"中控数据分析系统"，逻辑上分四层：</p>
+
+<table class="avoid">
+<thead><tr><th style="width:13%">层</th><th style="width:44%">职责</th><th>落地要点</th></tr></thead>
+<tbody>
+<tr><td class="k">模型层</td><td>业务场域与实体的三维建模：码头作业区、堆场、机械设备、道路、建筑</td><td>按资产库思路按型号分类，用 GIS 落位</td></tr>
+<tr><td class="k">采集层</td><td>多业务系统关联与场域数据叠加，基于物联协议与通讯接口调数</td><td>数据库直连 / FTP 轮询 / SFTP 主动上传三通道</td></tr>
+<tr><td class="k">主题层</td><td>按角色分类、按主题存储，区分数据时效要求</td><td>指标模型 + 预聚合</td></tr>
+<tr><td class="k">可视化层</td><td>三维全景 + 指标动效，服务决策</td><td>与场景联动，不做纯图表堆砌</td></tr>
+</tbody>
+</table>
+
+<p>功能上切成九个模块：基础模块（用户/角色/组织/权限/菜单）、场景资源管理（二维 SVG、三维 FBX、倾斜摄影点云）、设备模型管理、视频监控管理、IOT 设备管理、综合告警中心、可视化大屏、数据对接管理、数据图表配置管理。</p>
+
+<h4>数据模型：这套设计最值得记的部分</h4>
+<p>十四张表里，真正决定架构质量的是五个。它们的分离方式解决了"异构设备统一接入"这个老问题：</p>
+
+<table class="avoid">
+<thead><tr><th style="width:20%">表</th><th style="width:30%">存什么</th><th>为什么这么分</th></tr></thead>
+<tbody>
+<tr><td class="k">Device<br>（设备资产）</td><td>名称、类型、图标、二维资源、三维模型、原始坐标、原始缩放值、所属场景</td><td>回答"这个设备是什么、在哪"</td></tr>
+<tr><td class="k">DeviceRealData<br>（实时数据头）</td><td>设备名、设备类型、图标</td><td>回答"它现在有没有数据"</td></tr>
+<tr><td class="k">RealDataDetails<br>（实时明细）</td><td><code>deviceId</code> + <code>ParmaKey</code> / <code>ParmaValue</code> / <code>ParmaDesc</code> 键值对</td><td><strong>关键</strong>：一个键值表容纳任意设备的任意测点，新增设备不改表结构</td></tr>
+<tr><td class="k">Alarm<br>（告警）</td><td>描述、状态、等级、时间、是否推送、类型</td><td>设备异常、阈值越限、仓储异常、库存告警统一入口</td></tr>
+<tr><td class="k">AlarmOrder<br>（告警工单）</td><td>关联告警、处理人、处理状态、处理描述、是否消除、处理时间</td><td><strong>让告警有责任人</strong>，这是"系统"与"看板"的分界</td></tr>
+</tbody>
+</table>
+
+<p>另外九张表是场景（<code>Scene</code>）、模型资源（<code>Model</code>）、摄像机（<code>Camera</code>）、设备资产明细（<code>DeviceInfo</code>）、人员、用户、角色、组织、菜单。后五张是通用权限模板，与工程问题无关。</p>
+
+<div class="note">
+<b>这套表结构的价值不在字段，在分离思路。</b>"设备是什么"（资产）与"设备现在怎么样"（实时数据）分开，"问题发生了"（告警）与"谁去处理了"（工单）分开。四个概念四种表，各管一段生命周期。任何做设备管理类系统的人都可以直接借用这个骨架。
+</div>
+
+<h4>三维数字孪生：一张图管六类要素</h4>
+<p>落地形态是智慧物流调度中心的大屏：三维数字孪生模型复刻港区全貌，把<strong>车、船、机、人、货、场</strong>六类生产要素全部纳入"一张图"。打开生产要素系统，每座货堆标注品类、货主、存量；作业车辆实时位置与轨迹动态更新；点任一摄像头点位即调现场画面。</p>
+
+<p>建模精度指标被明确定义过：最小观察距离 500 m、最大观察距离 1 km、表面纹理最大 20 m、模型结构允许省略尺寸 50 m，整体达到"三级精度"。也就是说，这是一套<strong>中远景示意级</strong>的模型，用于表达布局与状态，不追求设备级细节。</p>
+
+<h4>五个指标模型</h4>
+<p>数据上来之后要变成能看的指标。方案规划了五类：设备全生命周期（运行状态、离网报废、日/周/月/年变化跟踪）、港区生产流程（船舶到离港计划偏离、作业类型统计、货种营收、吞吐量、流量流向、各作业线装船量与直取量）、客户评价（在港库存、缴费、货物量 → 客户优质度与前五名年度进货量）、资产管理能力（能耗水平、设备利用率、完好率；物资计划契合度、储存周期、报废率）、作业数据可视化（与三维场景联动）。</p>
+
+
+<h3>2.7　对外服务与多式联运——客户那一端</h3>
+<h4>改造前的现场</h4>
+<p>港口内部的数字化做得再好，客户那一端可能还停在电话加纸质单。货主想知道自己的煤还剩多少、什么时候能装、化验结果出来没有、这趟运费多少，往往要打电话问业务员；船公司报港要跑现场或填表；结算靠对账。</p>
+
+<h4>数字化做法</h4>
+<table class="avoid">
+<thead><tr><th style="width:20%">通道</th><th style="width:38%">提供什么</th><th>形态</th></tr></thead>
+<tbody>
+<tr><td class="k">智能称重 APP</td><td>在线电子报港（替代现场登记）、多角色查询（货主看装卸进度与每车过磅数据）、电子磅单实现无纸化交接、年月日吞吐量与分货类报表</td><td>Android / iOS，面向司机与货主</td></tr>
+<tr><td class="k">华东煤网</td><td>信息、交易、物流、金融四大中心：挂牌/竞价/团购交易，信息发布与客服，仓单质押与融资，船货代物流</td><td>Web 电商平台</td></tr>
+<tr><td class="k">网上营业大厅</td><td>船舶自助报单、客户管理、统计分析；线上办公区 + 显示大屏</td><td>Web，前后端分离</td></tr>
+<tr><td class="k">多式联运平台</td><td>智能线路询价、物流方案优化、运输计划协同、公铁水配载调度、全程运单跟踪（集成 GPS/AIS/95306）、运费结算</td><td>平台化，一单制</td></tr>
+<tr><td class="k">铁海联运"一单制"</td><td>本地企业在家门口享受海港级通关服务；与连云港"天天班"推行"港口功能前置"，空箱前置淮海国际陆港</td><td>业务模式 + 系统支撑</td></tr>
+</tbody>
+</table>
+
+<p>其中"一单制"是这套体系里商业价值最直接的部分：多式联运管理系统采用"一单制"设计，由箱号或合同号即可查任何一种运输方式的进港时间、作业时间、离港时间、作业量、作业成本，并关联到发货单位、收货单位、煤种、承运单位，甚至关联到交费情况（应缴、已缴、欠缴）与各煤种存煤情况。</p>
+
+<div class="warn">
+<b>但这一层恰恰是落地最弱的。</b>可研报告自己承认：华东煤网"未能与港口生产系统实现数据互通，客户无法通过平台查看库存、检化验、进出港、结算对账"，"客户实际使用的自助功能仅限于船公司在使用的进港预报小程序"；平台建了竞价、挂牌、团购多种交易模式，但"实际交易均发生在线下，平台上的交易数据依赖业务人员事后补录，线上功能形同虚设"。这一段在第四章还会展开，因为它是理解整套体系局限的钥匙。
+</div>
+
+<!-- ================= 第三章 ================= -->
+
+<h2 class="ch"><span class="n">03</span>跨场景技术底座</h2>
+
+<p class="lead">前面七个场景各自成立，但它们共用同一套底座：怎么感知、怎么把数据弄进来、数据怎么组织、模型建到多细、坏了怎么办。这一章把这些抽出来看。</p>
+
+
+<figure class="tall">
+<img src="file:///D:/周子轩/2026/工创赛2026/文字材料/_extract/imgs/final/fig7_arch.jpeg" alt="3-1">
+<figcaption><b>图 3-1</b>智慧港口总体架构：感知对象、融合网络、数据中心、监控与应用、用户层。<span class="cr">　来源：底稿智慧监控方案</span></figcaption>
+</figure>
+<h3>3.1　感知设备谱系</h3>
+<table class="avoid">
+<thead><tr><th style="width:16%">类别</th><th style="width:38%">设备</th><th>典型用途</th></tr></thead>
+<tbody>
+<tr><td class="k">视觉</td><td>高清网络摄像机、智能分析摄像机、枪球一体机、全景拼接摄像机、高空全景（VR）、AI 箱号识别摄像机</td><td>作业监控、事件检测、箱号与车牌识别、大场景拼接</td></tr>
+<tr><td class="k">热成像</td><td>双光谱球机、双光谱中载云台</td><td>煤堆测温防自燃、变电所设备测温</td></tr>
+<tr><td class="k">定位</td><td>DGPS（0.5 m）、北斗高精度模块（分米级）、车载终端、手持终端</td><td>货位边界、场内车辆、作业区域划定</td></tr>
+<tr><td class="k">识别</td><td>RFID 读卡器（7–10 m）、车牌识别、身份证阅读器</td><td>车辆身份、双重校验、访客登记</td></tr>
+<tr><td class="k">状态</td><td>雷达（防砸/测位）、地感、限位、称重传感、皮带秤、轨道衡</td><td>车辆位置与停稳判定、计量、防作弊</td></tr>
+<tr><td class="k">环境</td><td>微型站、扬尘站、小型空气自动站</td><td>六参数 + TVOC/氯气/硫化氢/氨气</td></tr>
+<tr><td class="k">移动平台</td><td>轨道巡检机器人（红外+局放+拾音）、航测无人机</td><td>变电所巡检、堆场盘煤</td></tr>
+<tr><td class="k">交互</td><td>音柱、语音播报、LED 屏、红绿灯、道闸</td><td>把系统状态翻译给现场的人</td></tr>
+</tbody>
+</table>
+
+<h3>3.2　数据接入</h3>
+<p>方案设计了三条通道，覆盖"我能读它"与"它推给我"两种现实：</p>
+<ul>
+<li><strong>数据库直连</strong>：支持 Oracle、MySQL、SQL Server 及国产达梦、GBase8；录入库基本信息、表结构、字段中文注释；支持单表/批量、全量/增量更新、按时间或分类分区存放。</li>
+<li><strong>文件接入（FTP 轮询）</strong>：文件放 FTP，配解析格式（TXT/CSV，含 gz、tar.gz、zip、gzip、bzip2 压缩），可设同步周期。</li>
+<li><strong>主动上传（SFTP）</strong>：平台提供 SFTP 目录，实时扫描并入库。</li>
+</ul>
+<p>设备侧则分南向与北向：<strong>南向</strong>取物联网资产的资产信息、状态、实时数据、历史数据、告警；<strong>北向</strong>以数据报文方式下发远程控制指令（前提是设备本身支持并提供报文协议）。这个分法把"读"与"写"的权限边界划清了，是工业系统接入的标准做法。</p>
+
+<h3>3.3　数据模型</h3>
+<p>核心是"资产 / 实时数据 / 测点明细 / 告警 / 工单"五表分离（详见 2.6 节表），外加场景、模型资源、摄像机三张资源表，以及人员、用户、角色、组织、菜单五张权限表。系统的数据处理流程是标准的请求—解析—业务—回传：三维表现层以 HTML Method 或 WebService 带参请求，数据格式为 JSON，业务层解析后执行并以 JSON 回传；管理系统侧则通过同样的方式写入变更。</p>
+
+<div style="break-inside:avoid;">
+<h3>3.4　建模精度分级</h3>
+<p>方案没有笼统地说"高精度建模"，而是给了可验收的数字：</p>
+<div class="kv" style="grid-template-columns:repeat(4,1fr);">
+  <div><div class="n">500 m</div><div class="l">最小观察距离</div></div>
+  <div><div class="n">1 km</div><div class="l">最大观察距离</div></div>
+  <div><div class="n">20 m</div><div class="l">表面纹理最大像素</div></div>
+  <div><div class="n">50 m</div><div class="l">允许省略的结构尺寸</div></div>
+</div>
+</div>
+<p>用"精度分级 + 观察距离"约束建模工作量，而不是"越精细越好"，这是控制成本的正确做法。但同一份方案又要求"设备部件结构与运行姿态精确还原""支撑后期仿真功能开发"——<strong>纹理 20 m 的模型无法支撑部件级仿真</strong>，这是目标与指标的冲突，第四章会展开。</p>
+
+<h3>3.5　可靠性与容错</h3>
+<table class="avoid">
+<thead><tr><th style="width:20%">层面</th><th style="width:44%">做法</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td class="k">终端级</td><td>控制器与服务器心跳，异常或断电即时上报；离线缓存任务与数据，网络恢复自动校验补传；故障切手动</td><td>称重方案</td></tr>
+<tr><td class="k">存储级</td><td>全集群化、全域虚拟化、离散存储；节点故障业务不中断；在线扩容不影响录像；视频图片统一混合存储</td><td>智慧监控方案</td></tr>
+<tr><td class="k">识别级</td><td>RFID + 车牌双重验证；连续 3 次稳定读数；车头车尾遮挡检测</td><td>称重方案</td></tr>
+<tr><td class="k">网络级</td><td>办公网与生产网双核心星形，生产区环网万兆；无线与设备网单核心；防火墙、入侵检测隔离</td><td>智慧监控方案</td></tr>
+<tr><td class="k">数据级</td><td>四级校准质控（环保）；异常数据甄别；第三方数据缺失时人工录入兜底</td><td>多份</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<b>一个反差值得记住。</b>可靠性设计做得最细的是那份只有 24 页的《智能称重方案》——离线、补传、降级、双验证，一条条写清楚。而投资最大的指挥中心、网络、平台部分，除了"集群化存储"之外几乎没有业务连续性预案（比如平台宕机时生产怎么继续）。<em>越靠近现场的方案越工程化，越靠近决策层的方案越像 PPT</em>，这个规律在多数工程资料里都成立。
+</div>
+
+<!-- ================= 第四章 ================= -->
+<h2 class="ch"><span class="n">04</span>这套方案体现出的局限</h2>
+
+<p class="lead">下面这些不是挑错，而是整理材料时反复撞上的问题。按性质分三层：事实层的自相矛盾（可以核对）、方法层的结构性偏差（值得警惕）、边界层的外部依赖（无法回避）。如果你要判断"哪些做法真能学、哪些只是方案里的漂亮话"，这一章比前三章更有用。</p>
+
+<h3>4.1　事实层：三处自相矛盾</h3>
+
+<h4>一、规模数据张冠李戴</h4>
+<p>《智慧监控方案》把集团五大港区的合计指标（235 万 m² 陆域、7020 m 岸线、44 个泊位、500 万吨堆存、4000 万吨吞吐）写成顺堤河作业区一家的规模。顺堤河一期实际为 1593 亩、966 m 岸线、12 个泊位、1400 万吨。同一节里"10 个堆场、每个堆场 10 个货位"又与 235 万 m² 对不上。</p>
+<p>这类错误在工程方案里很常见，但后果不小：<strong>规模决定投资强度、点位密度、算力与带宽的配置</strong>。如果连"要管多大一片"都没对齐，后面的设备数量、存储容量、网络带宽就是空中楼阁。</p>
+
+<h4>二、建模精度与用途倒挂</h4>
+<p>方案明确"表面纹理最大 20 m、允许省略 50 m 的结构"，即中远景示意级；同节又要求"精确还原设备部件结构与运行姿态""支撑后期仿真功能开发""达到真正的数字孪生管理级别"。<strong>这两个要求不可能同时满足</strong>。20 m 纹理的模型只能看布局，做不了部件级仿真。实际交付的结果大概率是"一张好看的三维地图"——这也正是很多港区数字孪生项目的真实归宿。</p>
+
+<h4>三、技术栈与数据规模严重不匹配</h4>
+<p>中控数据分析系统宣称基于 Hadoop 生态构建，列了 Kafka、ZooKeeper、Elasticsearch、Redis、Neo4j、Fluentd 一整套。但一个作业区的数据量是什么量级？一天几十辆车、十几条作业线、几百个测点，秒级写入也就几百条。这个体量用一套单机 PostgreSQL 加定时聚合完全够用。</p>
+<p>堆技术栈的代价是真实的：组件多意味着运维成本高、故障面大、招人难，而这些系统往往建成后没人能维护。<strong>"用了 Kafka"在这里不是先进性，是负债。</strong></p>
+
+<h3>4.2　方法层：四个结构性偏差</h3>
+
+<h4>一、重建设、轻运营</h4>
+<p>这是最根本的一条，而且可研报告自己写出来了：华东煤网"平台缺乏明确的运营主体和专业团队，目前仅由供应链公司兼任，导致既无专职运营人员推动客户使用和优化服务，也无专业运维团队保障系统稳定和持续迭代升级，平台发展陷入停滞"。</p>
+<p>结果是典型的"建了没人用"：交易模式建了竞价、挂牌、团购，实际交易全在线下，平台数据靠业务员事后补录。三份大方案合计投资近亿元，但只有可研的第十二章谈到运营，且结论是"暂由某某公司兼任"。<em>数字化项目的失败很少死在技术，几乎都死在没人用。</em></p>
+
+<h4>二、感知做得很满，认知几乎是空的</h4>
+<p>把四份材料的"智能"逐条列出来看：安全帽未戴、温度超限、车辆越界、行人越线、超速、入侵、开关状态、仪表读数——<strong>全部是阈值判断或规则匹配</strong>。真正需要推断的问题，比如"这个堆场下周会不会爆仓"、"这条船到港时间会不会延误"、"这台斗轮机什么时候该检修"，一个都没有。</p>
+<p>换句话说：系统把世界看得更清楚了，但没有比人更会想。<strong>感知层的覆盖率与决策层的智能度严重不匹配</strong>，这是当前多数智慧港口项目的共同特征。</p>
+
+<h4>三、物理世界与数字模型的同步机制缺失</h4>
+<p>数字孪生的核心不是建模，是<strong>同步</strong>。堆场货位每天在变，模型靠"每班次人工持终端重测"来维持——这意味着一致性完全取决于人的执行率，且系统没有任何自检机制能发现"我错了"。一旦漏测或并堆未记录，模型就开始漂移，此后所有基于模型的判断都是错的。</p>
+<p>真正闭环的做法需要自动感知回传（激光扫描、例行无人机巡检比对），这套方案停在了半自动。<em>凡是"靠人按时录入"来维持实时性的系统，都只能算半实时。</em></p>
+
+<h4>四、分期切分按"系统"，不按"价值流"</h4>
+<p>三阶段的切法是：一阶段铺网络、机房、大屏、视频、安防、定位；二阶段才做大数据融合、管控一体化、无感化监控平台；三阶段做闸口、理货、货位预警。</p>
+<p>问题在于：<strong>基础设施的钱先花完，业务价值在两年后才兑现</strong>。中间这段时间，项目只有投入没有产出，最容易被动摇。更合理的切法通常是反过来的——先打通一条能算账的业务流（比如"进港到出港"的全程留痕），让它先产生效益，再向外扩基础设施。</p>
+
+<h3>4.3　边界层：三个外部依赖</h3>
+
+<h4>一、关键数据不在自己手上</h4>
+<p>船舶位置靠 AIS（对接船讯网等第三方），铁路信息靠预确报系统，环保数据要对接市级平台，多式联运的 95306 数据来自铁路。可研报告自己承认："对于第三方数据，建设单位需要通过购买获得，对于无法从第三方获取的数据通过人工录入。"</p>
+<p><strong>依赖外部数据意味着"实时"是打折的</strong>：对方接口变更、数据延迟、授权到期，都会直接让上层功能失效。而方案里几乎没写这些依赖的失效预案。</p>
+
+<h4>二、成效指标多为经验外推，缺基线</h4>
+<p>可研报告给的效益是"运营效率提升 15%、人工成本降低 20%、客户满意度提升 25%"，并明确写着"参考日照港智慧港口的经验"。这是行业类比，不是本项目实测。<strong>没有改造前的基线数据，任何百分比都无从验证。</strong></p>
+<p>有意思的对照是：真正硬的数字反而出现在对外报道里——过磅 40–50 秒降到 20–30 秒、单趟列车在港停时 10.79 小时降到 7.96 小时、减少地磅岗位 5 人。这些是可核验的。<em>同一批项目，宣传口径比方案文档更硬</em>，说明方案在指标设计上是偷懒的。</p>
+
+<h4>三、组织与技术不同步</h4>
+<p>可研第十三章要求新设平台管理部、发展规划部、多式联运事业部，扩充供应链公司与各港职能——这说明作者清楚"数字化改造必然动组织"。但《智慧监控方案》《智慧港口一期方案》里几乎没有组织配套内容：谁用、谁维护、谁负责数据质量、出问题找谁，都没写。</p>
+<p>只改系统不改流程、不设岗位，结局通常是系统上线、业务照旧、数据靠补录——正好回到第一条"重建设轻运营"。</p>
+
+<div class="ok" style="margin-top:6mm;">
+<b>一条总结。</b>这套体系的强项在<strong>把现场看清楚</strong>：感知覆盖完整、单点闭环扎实（计量环节尤其）、时间轴对齐解决了真问题。弱项在<strong>让系统替人做判断</strong>：规则多、模型少，阈值多、预测少。而所有偏差最终都指向同一个根源——<em>项目是按"要建哪些系统"组织的，不是按"要解决哪个业务问题"组织的</em>。这也是读这类工程资料时最该带走的一条判断。
+</div>
+
+<!-- ================= 附录 ================= -->
+<h2 class="ch">附录</h2>
+
+<h3>A　术语表</h3>
+<table class="avoid">
+<thead><tr><th style="width:18%">术语</th><th style="width:22%">全称 / 英文</th><th>含义</th></tr></thead>
+<tbody>
+<tr><td class="k">DGPS</td><td>差分全球定位系统</td><td>用基准站差分修正提高 GPS 精度，本项目用于货位边界测量，精度 0.5 m</td></tr>
+<tr><td class="k">AIS</td><td>船舶自动识别系统</td><td>船舶广播身份、位置、航向、航速，岸基/星基接收，用于船舶动态跟踪</td></tr>
+<tr><td class="k">预确报</td><td>列车预确报</td><td>铁路系统提前发送的列车编组与到达信息，是港口提前排产的前提</td></tr>
+<tr><td class="k">RFID</td><td>射频识别</td><td>非接触读卡，本项目读距 7–10 m，与车牌识别做双重校验</td></tr>
+<tr><td class="k">一单制</td><td>—</td><td>一次委托、一单到底、一次结算，多式联运的标准化单据模式</td></tr>
+<tr><td class="k">散改集</td><td>散货改集装箱</td><td>把散装货物装入集装箱运输，降损耗、便换装、利环保</td></tr>
+<tr><td class="k">ICT</td><td>内陆集装箱码头</td><td>把海港的集装箱服务功能前置到内陆港</td></tr>
+<tr><td class="k">敞顶箱</td><td>35 吨敞顶集装箱</td><td>顶部开放、可装散货的集装箱，用于铁水联运直装船</td></tr>
+<tr><td class="k">岸桥</td><td>岸边集装箱起重机</td><td>码头前沿装卸船用的大型设备</td></tr>
+<tr><td class="k">翻车机</td><td>—</td><td>整节铁路货车翻转卸货的设备，本项目约 1 小时可接卸 24 节</td></tr>
+<tr><td class="k">斗轮机</td><td>斗轮堆取料机</td><td>堆场堆料与取料的主力设备，本项目单机能力 1500 吨/小时</td></tr>
+<tr><td class="k">TOS</td><td>码头操作系统</td><td>集装箱码头的核心生产系统</td></tr>
+</tbody>
+</table>
+
+<h3>B　指标口径对照</h3>
+<table class="avoid">
+<thead><tr><th style="width:26%">指标</th><th style="width:22%">常见误用</th><th>正确口径</th></tr></thead>
+<tbody>
+<tr><td class="k">岸线长度</td><td>7020 m 用于描述顺堤河</td><td>7020 m 是集团五大港区合计；顺堤河一期 966 m、二期 1094.6 m</td></tr>
+<tr><td class="k">泊位数</td><td>44 个用于描述顺堤河</td><td>44 个是集团合计；顺堤河一期 12 个、二期 12 个（均 2000 吨级）</td></tr>
+<tr><td class="k">吞吐能力</td><td>4000 万吨 vs 1400 万吨混用</td><td>4000 万吨＝集团年综合吞吐能力；1400 万吨＝顺堤河一期设计年吞吐</td></tr>
+<tr><td class="k">吞吐量</td><td>6948 万吨 vs 1.38 亿吨</td><td>6948 万吨为 2025 年徐州港货物吞吐量（政府口径）；1.38 亿吨疑为通过能力或全市口径混算</td></tr>
+<tr><td class="k">陆域面积</td><td>235 万 m² 用于描述顺堤河</td><td>235 万 m² 是五大港区合计；顺堤河一期 1593 亩（约 106 万 m²）、二期 88.5 万 m²</td></tr>
+<tr><td class="k">铁路专用线</td><td>22 km 用于描述顺堤河</td><td>约 22 km 是集团 4 条专用线合计；顺堤河 11.6 km</td></tr>
+</tbody>
+</table>
+
+<h3>C　资料来源</h3>
+<p><strong>底稿材料（四份，均为工程方案/可研原文）</strong></p>
+<ul style="font-size:9pt;">
+<li>《顺堤河作业区一期功能完善项目——配套建设智慧监控系统解决方案（一阶段）》，2020 年 10 月，约 270 页。</li>
+<li>《顺堤河作业区智慧港口工程一期项目建设方案》，2021 年 4 月，约 130 页。</li>
+<li>《徐州大宗供应链综合服务平台项目可行性研究报告 V4.5》，约 219 页。</li>
+<li>《徐州港集团无人值守智能称重系统技术方案》，2022 年 2 月，约 24 页。</li>
+</ul>
+
+<p><strong>核校与补充来源（公开信息）</strong></p>
+<ul style="font-size:9pt;">
+<li>江苏徐州港务（集团）有限公司官网"集团简介""服务功能"栏目：五大港区规模指标、股权结构、资质荣誉。</li>
+<li>《徐州港总体规划（2035 年）》批复信息（2022 年 3 月，交通运输部、省政府联合批复）："一港六区"布局。</li>
+<li>《顺堤河畔，一座内河港长出"智慧大脑"》（交汇点，2026 年）：一期智慧港口实测成效、二期智能闸口进展、数字孪生与生产要素系统、无人机盘煤。</li>
+<li>《"一箱到底"通江海：徐州港的铁水联运创新答卷》：智慧港口一期四项系统构成、提前 10 小时列车信息、数据对接范围。</li>
+<li>央广网《"畅行中国—100 小时·直击徐州"走进顺堤河作业区》（2024 年 8 月）：12 个 2000 吨级泊位、1400 万吨、18 条集装箱航线、翻车机接卸效率。</li>
+<li>新华日报《深读》（2025 年 10 月）：顺堤河一期 1593 亩/966 m/11.6 km/65 台套、二期 18.12 亿元投资与泊位构成。</li>
+<li>《徐州港》（百度百科条目）：2024 年吞吐量与集装箱量、"一港六区"、历史沿革。</li>
+<li>徐州市交通运输局公开信息（2025 年）：全市港口综合通过能力 10242 万吨、2025 年吞吐量 6948 万吨（+15.7%）、集装箱多式联运 57.8 万标箱。</li>
+<li>新华报业网《冲刺四季度 徐州港务区决胜全年"满堂彩"》（2026 年 10 月）：顺堤河二期完工、设备调试、铁海联运"一单制"。</li>
+</ul>
+
+<p><strong>正文图片</strong></p>
+<ul style="font-size:9pt;">
+<li>图 1-1、图 2-4：交汇点新闻《顺堤河畔，一座内河港长出"智慧大脑"》（2026 年）。</li>
+<li>图 2-1：底稿《徐州港集团无人值守智能称重系统技术方案》。</li>
+<li>图 2-3、图 3-1：底稿《顺堤河作业区一期功能完善项目——配套建设智慧监控系统解决方案》。</li>
+</ul>
+<p class="src">说明：另有两条集装箱作业照片来自中国江苏网，因原图右侧存在大面积色彩损坏、且分辨率仅 500 像素级，放大后无法满足阅读，故未采用。</p>
+
+<h3>D　底稿采信说明</h3>
+<p>四份底稿成文时间跨 2020–2022 年，覆盖范围互有重叠，且部分内容已被后续建设取代。本资料对每一份的采信口径如下：</p>
+<table class="avoid">
+<thead><tr><th style="width:20%">底稿</th><th style="width:11%">成文时间</th><th style="width:30%">覆盖范围</th><th>采信说明</th></tr></thead>
+<tbody>
+<tr><td class="k">智慧监控系统方案</td><td>2020.10</td><td>感知层、指挥中心、安全环保、车船定位；三阶段概算 7925 万元</td><td>场景描述与设备逻辑采信；<strong>规模数据已按公开信息校正</strong>；施工参数类内容未采</td></tr>
+<tr><td class="k">智慧港口一期方案</td><td>2021.04</td><td>中控数据分析系统、货场三维建模、数据接入、表结构</td><td>架构与数据模型采信；<strong>技术栈选型未采信</strong>（见 4.1 三）</td></tr>
+<tr><td class="k">供应链平台可研</td><td>V4.5</td><td>现状诊断、四大平台、业务模式、运营体系、980 万元概算</td><td>问题诊断采信；效益百分比仅作参照；组织与运营章节未展开</td></tr>
+<tr><td class="k">无人值守称重方案</td><td>2022.02</td><td>单环节七步流程、七个子系统、离线与降级设计</td><td>流程与可靠性设计全部采信；具体厂商型号未采</td></tr>
+<tr><td class="k">公开信息</td><td>2024–2026</td><td>集团规模、吞吐量、一期实测成效、二期进展</td><td>用于核校底稿数据、补齐时间线与量化结果</td></tr>
+</tbody>
+</table>
+
+<div class="foot">
+本资料为内部技术背景整理，用于理解徐州港的工程场景数字化路径。所引数据均已核校公开来源，口径差异已在正文与附录 B 中标注。文中判断部分为整理者观点，不代表任何机构立场。
+</div>
+
+</div>
+</body>
+</html>

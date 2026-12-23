@@ -1,0 +1,1180 @@
+{
+ "type": "FeatureCollection",
+ "name": "xzport_plan_v1",
+ "crs_note": "coordinates = site px * 1.60 m; u 沿岸线(SE), v 垂直岸线(陆域方向), v=0 码头前沿线",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "name": "水域（顺堤河）",
+    "code": null,
+    "area_m2": 191488.0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       80.0,
+       -110.0
+      ],
+      [
+       760.0,
+       -110.0
+      ],
+      [
+       760.0,
+       0.0
+      ],
+      [
+       80.0,
+       0.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "name": "码头前沿作业带",
+    "code": "T1",
+    "area_m2": 38720.0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       95.0,
+       0.0
+      ],
+      [
+       700.0,
+       0.0
+      ],
+      [
+       700.0,
+       25.0
+      ],
+      [
+       95.0,
+       25.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "name": "集装箱/件杂货堆场",
+    "code": "T2",
+    "area_m2": 92160.0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       300.0,
+       25.0
+      ],
+      [
+       700.0,
+       25.0
+      ],
+      [
+       700.0,
+       115.0
+      ],
+      [
+       300.0,
+       115.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "name": "北侧辅助作业区",
+    "code": "T3",
+    "area_m2": 47232.0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       95.0,
+       25.0
+      ],
+      [
+       300.0,
+       25.0
+      ],
+      [
+       300.0,
+       115.0
+      ],
+      [
+       95.0,
+       115.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "name": "煤炭堆场区（Y1~Y10）",
+    "code": "Y",
+    "area_m2": 604032.0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       95.0,
+       120.0
+      ],
+      [
+       700.0,
+       120.0
+      ],
+      [
+       700.0,
+       510.0
+      ],
+      [
+       95.0,
+       510.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "name": "铁路装卸区",
+    "code": "R",
+    "area_m2": 54208.0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       95.0,
+       510.0
+      ],
+      [
+       700.0,
+       510.0
+      ],
+      [
+       700.0,
+       545.0
+      ],
+      [
+       95.0,
+       545.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "zone",
+    "name": "办公生活区",
+    "code": "M",
+    "area_m2": 137984.0
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       95.0,
+       560.0
+      ],
+      [
+       480.0,
+       560.0
+      ],
+      [
+       480.0,
+       700.0
+      ],
+      [
+       95.0,
+       700.0
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "road",
+    "name": "港区主环路（西）",
+    "width_m": 12
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      88.0,
+      0.0
+     ],
+     [
+      88.0,
+      700.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "road",
+    "name": "沿江作业道路",
+    "width_m": 12
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      28.0
+     ],
+     [
+      700.0,
+      28.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "road",
+    "name": "中部东西主路",
+    "width_m": 14
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      117.0
+     ],
+     [
+      700.0,
+      117.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "road",
+    "name": "南侧道路",
+    "width_m": 12
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      552.0
+     ],
+     [
+      700.0,
+      552.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "road",
+    "name": "办公区北侧路",
+    "width_m": 12
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      556.0
+     ],
+     [
+      480.0,
+      556.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "road",
+    "name": "办公区东侧路",
+    "width_m": 12
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      490.0,
+      545.0
+     ],
+     [
+      490.0,
+      705.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "road",
+    "name": "办公区南路",
+    "width_m": 10
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      695.0
+     ],
+     [
+      490.0,
+      695.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "conveyor",
+    "name": "皮带机主廊道"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      20.0
+     ],
+     [
+      700.0,
+      20.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "conveyor",
+    "name": "1#生产线"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      190.0,
+      20.0
+     ],
+     [
+      190.0,
+      510.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "conveyor",
+    "name": "2#生产线"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      340.0,
+      20.0
+     ],
+     [
+      340.0,
+      510.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "conveyor",
+    "name": "3#生产线"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      490.0,
+      20.0
+     ],
+     [
+      490.0,
+      510.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "conveyor",
+    "name": "4#生产线"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      640.0,
+      20.0
+     ],
+     [
+      640.0,
+      510.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "rail",
+    "name": "铁路装卸线"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      516.0
+     ],
+     [
+      700.0,
+      516.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "rail",
+    "name": "铁路装卸线"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      522.0
+     ],
+     [
+      700.0,
+      522.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "rail",
+    "name": "铁路装卸线"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      528.0
+     ],
+     [
+      700.0,
+      528.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "rail",
+    "name": "铁路装卸线"
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      95.0,
+      534.0
+     ],
+     [
+      700.0,
+      534.0
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "装船机",
+    "code": "S1",
+    "note": "沿码头前沿"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     150,
+     10
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "装船机",
+    "code": "S2",
+    "note": "沿码头前沿"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     290,
+     10
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "装船机",
+    "code": "S3",
+    "note": "沿码头前沿"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     430,
+     10
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "装船机",
+    "code": "S4",
+    "note": "沿码头前沿"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     560,
+     10
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "门机",
+    "code": "Q1",
+    "note": "集装箱/件杂货作业"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     650,
+     12
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "门机",
+    "code": "Q2",
+    "note": "集装箱/件杂货作业"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     692,
+     12
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "转运站",
+    "code": "T1",
+    "note": "皮带转接"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     190,
+     30
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "转运站",
+    "code": "T2",
+    "note": "皮带转接"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     340,
+     30
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "转运站",
+    "code": "T3",
+    "note": "皮带转接"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     490,
+     30
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "转运站",
+    "code": "T4",
+    "note": "皮带转接"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     640,
+     30
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "斗轮堆取料机",
+    "code": "D1",
+    "note": "Y1~Y3 区作业"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     190,
+     230
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "斗轮堆取料机",
+    "code": "D2",
+    "note": "Y4~Y6 区作业"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     340,
+     320
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "斗轮堆取料机",
+    "code": "D3",
+    "note": "Y7~Y9 区作业"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     490,
+     400
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "斗轮堆取料机",
+    "code": "D4",
+    "note": "Y10 区作业"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     640,
+     470
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "翻车机",
+    "code": "F1",
+    "note": "铁路卸车"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     300,
+     520
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "闸口",
+    "code": "G1",
+    "note": "港区主出入口"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     500,
+     660
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "地磅",
+    "code": "W1",
+    "note": "进场称重"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     455,
+     682
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "地磅",
+    "code": "W2",
+    "note": "出场称重"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     545,
+     682
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "equipment",
+    "type": "调度中心",
+    "code": "C1",
+    "note": ""
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     200,
+     600
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "building",
+    "name": "办公楼 A"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       112,
+       598
+      ],
+      [
+       152,
+       598
+      ],
+      [
+       152,
+       632
+      ],
+      [
+       112,
+       632
+      ],
+      [
+       112,
+       598
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "building",
+    "name": "仓库/厂房"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       170,
+       585
+      ],
+      [
+       252,
+       585
+      ],
+      [
+       252,
+       607
+      ],
+      [
+       170,
+       607
+      ],
+      [
+       170,
+       585
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "building",
+    "name": "办公楼 B"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       280,
+       592
+      ],
+      [
+       350,
+       592
+      ],
+      [
+       350,
+       622
+      ],
+      [
+       280,
+       622
+      ],
+      [
+       280,
+       592
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "building",
+    "name": "仓库/厂房"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       352,
+       582
+      ],
+      [
+       420,
+       582
+      ],
+      [
+       420,
+       602
+      ],
+      [
+       352,
+       602
+      ],
+      [
+       352,
+       582
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "building",
+    "name": "公寓楼"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       170,
+       630
+      ],
+      [
+       230,
+       630
+      ],
+      [
+       230,
+       656
+      ],
+      [
+       170,
+       656
+      ],
+      [
+       170,
+       630
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "building",
+    "name": "商贸楼"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       250,
+       640
+      ],
+      [
+       305,
+       640
+      ],
+      [
+       305,
+       664
+      ],
+      [
+       250,
+       664
+      ],
+      [
+       250,
+       640
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "building",
+    "name": "篮球场"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       120,
+       660
+      ],
+      [
+       154,
+       660
+      ],
+      [
+       154,
+       682
+      ],
+      [
+       120,
+       682
+      ],
+      [
+       120,
+       660
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "building",
+    "name": "停车场"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       330,
+       650
+      ],
+      [
+       390,
+       650
+      ],
+      [
+       390,
+       690
+      ],
+      [
+       330,
+       690
+      ],
+      [
+       330,
+       650
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "kind": "boundary",
+    "name": "港区围墙"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       95.0,
+       0.0
+      ],
+      [
+       700.0,
+       0.0
+      ],
+      [
+       700.0,
+       545.0
+      ],
+      [
+       480.0,
+       545.0
+      ],
+      [
+       480.0,
+       700.0
+      ],
+      [
+       95.0,
+       700.0
+      ],
+      [
+       95.0,
+       545.0
+      ],
+      [
+       95.0,
+       545.0
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -452,6 +452,7 @@ tests/                     逻辑测试、UI 端到端、帧率探测、DeepSeek
 docs/screenshots/          展示与验收截图（npm run shots 生成）
 docs/徐州港数字运营中枢-使用说明-v1.2.pdf  项目使用说明（调控原理/算法/系统提示词/缺陷/示例账单）
 examples/ai-dispatch-bill.json             AI 全权调度示例账单（3 船 / 6 车 / 2 列）
+materials/                                 背景与调研材料（命题方案、可行性论证、调研附件、卫星图、矢量化数据；详见 materials/README.md）
 app/                       构建产物（app.js/app.css，由 npm run build 生成）
 release/                   打包产物（被 .gitignore 忽略，npm run package 重建）
 ```
@@ -485,3 +486,16 @@ Git 管理：源码、模型、脚本、测试与截图均纳入 Git；`release/
 - 所有 3D 模型、贴图、HUD、代码均为本项目重新制作；未使用旧版低模场景的网格/材质。
 - 第三方库：three.js 0.160.0、esbuild、playwright-core、Node.js（MIT 等开源许可）；打包内置的 `node.exe` 来自 Node.js 官方 Windows 发行版（MIT）。
 - 本作品为竞赛/演示用途的仿真系统，不构成真实港口生产调度依据。
+
+---
+
+## 13. 背景与调研材料（`materials/`）
+
+来自「工创赛2026」同级目录（`文字材料/`、`调研成果/`、`12.4可行性验证/`）的相关材料已归档到 [`materials/`](materials/README.md)，共 47 个文件、约 94 MB，逐文件 SHA-256 见 `materials/SHA256SUMS.txt`：
+
+- **`01-命题与背景/`**：赛项命题与运行方案、重点要求、四份材料对标分析、数字孪生场景层可行性论证说明（PDF/DOCX/MD）、二期可行性与分工、实施计划与项目背景。
+- **`02-调研资料/`**：徐州港工程场景数字化资料、手写调研记录、智慧监控/智慧港口/可研/智能称重四份原始附件，以及提取的文字版（`文字提炼/`）。
+- **`03-图像与调研照片/`**：**顺堤河作业区卫星图**（总览、特写、微信压缩版）、早期数字孪生参考图、调研资料插图。
+- **`04-数字孪生方案与数据/`**：可行性论证说明 v1、阶段审核说明、总平面工程图、`spec/` 标定/坐标变换/核验配置、`vectors/` 三版 GeoJSON 总平面轮廓。
+
+说明：仅重命名了部分图像（映射见 `materials/README.md`），内容未改；`minimax视频/`、`renders/`、`handoff/`、`.git/`、`node_modules/` 等过程大文件/本机文件未纳入（见 `materials/README.md` 第 5 节）。材料中的第三方公开资料仅用于竞赛调研归档，引用请以原文为准。

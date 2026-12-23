@@ -1,0 +1,48 @@
+{
+ "version": "v3",
+ "scale_m_per_px": 1.5,
+ "verdict": "pass",
+ "checks": [
+  {
+   "item": "泊位段岸线",
+   "public_m": 966,
+   "measured": "644 px × 1.50 = 966.0 m",
+   "rel_err": 0.0,
+   "pass": true
+  },
+  {
+   "item": "陆域面积",
+   "public_m2": 986000,
+   "measured_m2": 1012500,
+   "rel_err": 0.027,
+   "pass": true
+  },
+  {
+   "item": "煤炭堆场面积",
+   "public_m2": 634000,
+   "measured_m2": 590625,
+   "rel_err": -0.068,
+   "pass": true
+  },
+  {
+   "item": "泊位数量",
+   "public": 12,
+   "mapped": 12
+  },
+  {
+   "item": "煤炭堆场数量",
+   "public": 10,
+   "mapped": 10
+  }
+ ],
+ "changes_v3": [
+  "铁路改为尽头式货运站（车挡终止，站台/站房/翻车机/货运仓库/货场）",
+  "办公生活区重绘：内部道路网 + 15 栋建筑 + 篮球场/停车场",
+  "比例尺按泊位段标定修正为 1.50 m/px"
+ ],
+ "limitations": [
+  "底图约 1.5 m/px，判读精度 ±3~6 m",
+  "站台/站房/仓库/货场位置为示意",
+  "办公区建筑层数与内部道路为示意，待现场核对"
+ ]
+}
