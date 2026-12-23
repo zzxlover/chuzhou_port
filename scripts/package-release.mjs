@@ -1,7 +1,7 @@
 // Assemble the shareable Windows package:
-//   release/XZPORT-v1.0/                 (web app + bundled Node runtime + offline HTML)
-//   release/徐州港数字运营中枢-v1.0-完整包.zip
-//   release/徐州港数字运营中枢-v1.0-轻量离线版.zip
+//   release/XZPORT-v1.1/                 (web app + bundled Node runtime + offline HTML)
+//   release/徐州港数字运营中枢-v1.1-完整包.zip
+//   release/徐州港数字运营中枢-v1.1-轻量离线版.zip
 // Run after: npm run build && npm run package:standalone
 import fs from "node:fs/promises";
 import { existsSync, statSync } from "node:fs";
@@ -11,7 +11,8 @@ import { spawnSync } from "node:child_process";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const release = path.join(root, "release");
-const stage = path.join(release, "XZPORT-v1.0");
+const VERSION = "v1.1";
+const stage = path.join(release, `XZPORT-${VERSION}`);
 const offlineSrc = path.join(release, "徐州港数字运营中枢-离线版.html");
 const nodeExe = process.env.NODE_EXE || "C:/Program Files/nodejs/node.exe";
 
@@ -22,7 +23,7 @@ await ensure(offlineSrc, "请先运行 npm run package:standalone");
 await ensure(path.join(root, "app", "app.js"), "请先运行 npm run build");
 await ensure(path.join(root, "README.md"), "请先编写 README.md");
 
-console.log("[release] staging XZPORT-v1.0 …");
+console.log(`[release] staging XZPORT-${VERSION} …`);
 await fs.rm(stage, { recursive: true, force: true });
 await fs.mkdir(path.join(stage, "runtime"), { recursive: true });
 await fs.mkdir(path.join(stage, "docs", "screenshots"), { recursive: true });
@@ -77,7 +78,7 @@ await fs.writeFile(
   "utf8",
 );
 
-const quick = `徐州港 · 顺堤河作业区 数字运营中枢 v1.0 — 快速开始
+const quick = `徐州港 · 顺堤河作业区 数字运营中枢 v1.1 — 快速开始
 ============================================================
 
 【推荐】双击 start-port.bat
@@ -85,6 +86,8 @@ const quick = `徐州港 · 顺堤河作业区 数字运营中枢 v1.0 — 快�
    · 已内置 Node 运行时，无需安装任何环境；关闭命令行窗口即停止服务。
    · 该方式支持 DeepSeek Flash 代理（在右上角「API 设置」中填 Key，或启动前设置
      环境变量 DEEPSEEK_API_KEY）。
+   · 右上角「画质」默认「自动」：按帧率自适应渲染比例，优先保持流畅；
+     可手动切换 自动 → 高 → 性能。
 
 【零依赖】双击 start-offline.bat（或直接双击 offline.html）
    · 单文件离线版，全部模型、贴图、代码都在文件内，可单独发给别人。
@@ -102,20 +105,20 @@ const quick = `徐州港 · 顺堤河作业区 数字运营中枢 v1.0 — 快�
 await fs.writeFile(path.join(stage, "快速开始.txt"), quick, "utf8");
 
 console.log("[release] zipping full package …");
-const fullZip = path.join(release, "徐州港数字运营中枢-v1.0-完整包.zip");
+const fullZip = path.join(release, `徐州港数字运营中枢-${VERSION}-完整包.zip`);
 await zipFolder(stage, fullZip, path.dirname(stage), path.basename(stage));
 
 // ---- light offline-only package ----
 console.log("[release] staging offline lightweight package …");
 const lightRoot = path.join(release, "light");
-const lightFolder = path.join(lightRoot, "XZPORT-v1.0-offline");
+const lightFolder = path.join(lightRoot, `XZPORT-${VERSION}-offline`);
 await fs.rm(lightRoot, { recursive: true, force: true });
 await fs.mkdir(path.join(lightFolder, "docs", "screenshots"), { recursive: true });
 await fs.copyFile(offlineSrc, path.join(lightFolder, "offline.html"));
 await fs.copyFile(path.join(root, "README.md"), path.join(lightFolder, "README.md"));
 await fs.writeFile(
   path.join(lightFolder, "快速开始.txt"),
-  `徐州港 · 顺堤河作业区 数字运营中枢 v1.0 — 轻量离线版
+  `徐州港 · 顺堤河作业区 数字运营中枢 v1.1 — 轻量离线版
 ====================================================
 
 1. 双击 offline.html 即可运行（单文件，无需安装 Node、无需联网）。
@@ -130,7 +133,7 @@ for (const f of ["01-overview.jpg", "02-chat-reassign.jpg", "03-bill.jpg", "04-l
   const src = path.join(root, "docs", "screenshots", f);
   if (existsSync(src)) await fs.copyFile(src, path.join(lightFolder, "docs", "screenshots", f));
 }
-const lightZip = path.join(release, "徐州港数字运营中枢-v1.0-轻量离线版.zip");
+const lightZip = path.join(release, `徐州港数字运营中枢-${VERSION}-轻量离线版.zip`);
 await zipFolder(lightFolder, lightZip, lightRoot, path.basename(lightFolder));
 
 const mb = (p) => (statSync(p).size / 1024 / 1024).toFixed(1) + " MB";

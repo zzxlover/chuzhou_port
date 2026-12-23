@@ -17,6 +17,27 @@ const MODEL_FILES = [
   ["gantry", "gantry.glb"],
 ];
 
+const CAMPUS_CENTER = new THREE.Vector3(820, 25, 980);
+
+function deviceDpr() {
+  return (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+}
+// "高" draws at native CSS resolution (capped at 1x to keep high-DPI screens fast).
+function highPixelRatio() {
+  return Math.min(deviceDpr(), 1.0);
+}
+// "自动" starts slightly below native on high-DPI monitors (1.5x Windows scaling
+// is the common case) and scales down further only when FPS actually drops.
+function autoBasePixelRatio() {
+  const dpr = deviceDpr();
+  const hi = highPixelRatio();
+  return dpr > 1.15 ? Math.max(0.72, hi * 0.85) : hi;
+}
+// "性能": shadows off + 0.72x render scale, 55-60 FPS on integrated GPUs.
+function lowPixelRatio() {
+  return Math.max(0.6, Math.min(0.72, highPixelRatio() * 0.72));
+}
+
 const LIGHT_PRESETS = {
   day: {
     label: "白昼",
@@ -126,6 +147,7 @@ export class PortScene {
     this.selectionInfo = null;
     this.timePreset = "day";
     this.quality = "high";
+    this.autoLowScale = 1;
     this.pointerDown = null;
     this.cameraTween = null;
     this.clock = new THREE.Clock();
@@ -143,10 +165,13 @@ export class PortScene {
     const renderer = new THREE.WebGLRenderer({
       antialias: false,
       powerPreference: "high-performance",
-      logarithmicDepthBuffer: true,
+      // Standard depth is noticeably faster than logarithmicDepthBuffer on
+      // integrated GPUs (early-Z stays available). A near plane of 2 m keeps
+      // enough precision for road markings at the port's ~1.5 km scale.
+      logarithmicDepthBuffer: false,
       stencil: false,
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+    renderer.setPixelRatio(autoBasePixelRatio());
     renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -161,7 +186,7 @@ export class PortScene {
     const scene = new THREE.Scene();
     this.scene = scene;
     const aspect = (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight);
-    this.camera = new THREE.PerspectiveCamera(40, aspect, 1.0, 13000);
+    this.camera = new THREE.PerspectiveCamera(40, aspect, 2.0, 16000);
     this.camera.position.set(1390, 610, -920);
     const controls = new OrbitControls(this.camera, renderer.domElement);
     controls.target.set(520, 12, 360);
@@ -307,12 +332,24 @@ export class PortScene {
   }
 
   _prepWorld(root) {
+    const detail = { frames: [], signs: [], trees: [], micro: [] };
+    const MICRO = new Set(["W_Rubber", "W_Hazard_Yellow", "W_Hazard_Black", "W_Solar_Panel", "W_Trim_Alu", "W_Steel_Black", "W_Steel_Galv"]);
     root.traverse((o) => {
       if (!o.isMesh) return;
+      // Aerial detail LOD: window frames, 3D lettering and tree canopies are
+      // several hundred thousand triangles that are sub-pixel from overview
+      // cameras. They are restored automatically in close-up / campus views.
+      if (o.name === "W_Frame_Dark") detail.frames.push(o);
+      else if (o.name === "W_Sign_White" || o.name === "W_Sign_Orange") detail.signs.push(o);
+      else if (/^W_Tree_/.test(o.name)) detail.trees.push(o);
+      else if (MICRO.has(o.name)) detail.micro.push(o);
       const matName = (Array.isArray(o.material) ? o.material[0]?.name : o.material?.name) || "";
       const isGround = /Ground_|Farm|Field/.test(matName) || /^W_Ground/.test(o.name);
       o.receiveShadow = true;
-      o.castShadow = !isGround;
+      // Only large opaque masses cast shadows. Thin trim, frames, signs, steel
+      // and glass make up most of the world's draw calls in the shadow pass but
+      // contribute almost nothing visible at port scale.
+      o.castShadow = !isGround && /^(Wall_|Cladding_|Roof_|Coal_Pile|Container_|Steel_Dark|Wood$)/.test(matName);
       if (o.material) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of mats) {
@@ -323,6 +360,40 @@ export class PortScene {
         o.material.needsUpdate = true;
       }
     });
+    this.worldDetail = detail;
+    this._detailState = { frames: null, signs: null, trees: null, micro: null };
+  }
+
+  _updateWorldDetail() {
+    const d = this.worldDetail;
+    if (!d || !this.controls) return;
+    const st = this._detailState || (this._detailState = { frames: null, signs: null, trees: null, micro: null });
+    const cam = this.camera.position;
+    // Campus window frames: only when the camera is close to the campus.
+    const frames = cam.y < 260 && cam.distanceTo(CAMPUS_CENTER) < 480;
+    // 3D lettering is only readable from low / close camera positions.
+    const signs = cam.y < 150;
+    // Tree canopies are merged into 3 meshes; hide them from high aerial views.
+    const trees = cam.y < 320;
+    // Small props (railings, hazard stripes, tires, solar panels, poles, ...)
+    // vanish into sub-pixel noise from the overview; restore them close-up.
+    const micro = cam.y < 320;
+    if (st.frames !== frames) {
+      for (const m of d.frames) m.visible = frames;
+      st.frames = frames;
+    }
+    if (st.signs !== signs) {
+      for (const m of d.signs) m.visible = signs;
+      st.signs = signs;
+    }
+    if (st.trees !== trees) {
+      for (const m of d.trees) m.visible = trees;
+      st.trees = trees;
+    }
+    if (st.micro !== micro) {
+      for (const m of d.micro) m.visible = micro;
+      st.micro = micro;
+    }
   }
 
   _prepTemplate(root) {
@@ -403,23 +474,47 @@ export class PortScene {
     this.lightPreset = p;
   }
 
-  setQuality(q) {
+  setQuality(q, opts = {}) {
+    const auto = Boolean(opts.auto);
     this.quality = q;
+    this.autoScale = 1;
+    this.autoLowScale = 1;
+    let ratio;
     if (q === "low") {
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 0.9));
+      ratio = lowPixelRatio();
       this.renderer.shadowMap.enabled = false;
       this.sun.castShadow = false;
     } else {
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+      ratio = auto ? autoBasePixelRatio() : highPixelRatio();
       this.renderer.shadowMap.enabled = true;
       this.sun.castShadow = true;
       this.sun.shadow.mapSize.set(1024, 1024);
+      this.renderer.shadowMap.needsUpdate = true;
       if (this.sun.shadow.map) {
         this.sun.shadow.map.dispose();
         this.sun.shadow.map = null;
       }
     }
+    this.renderer.setPixelRatio(ratio);
     for (const m of this.materials) m.needsUpdate = true;
+    this.resize();
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  // Used by the auto-quality controller: keep shadows on, trade render scale.
+  setAutoRenderScale(scale) {
+    if (!this.renderer || this.quality === "low") return;
+    this.autoScale = Math.max(0.7, Math.min(1.1, Number(scale) || 1));
+    this.renderer.setPixelRatio(autoBasePixelRatio() * this.autoScale);
+    this.resize();
+  }
+
+  // Used by the auto-quality controller after it has fallen back to "性能":
+  // under sustained external GPU load, trade additional resolution for FPS.
+  setLowRenderScale(scale) {
+    if (!this.renderer || this.quality !== "low") return;
+    this.autoLowScale = Math.max(0.72, Math.min(1, Number(scale) || 1));
+    this.renderer.setPixelRatio(lowPixelRatio() * this.autoLowScale);
     this.resize();
   }
 
@@ -720,6 +815,7 @@ export class PortScene {
       if (tw.t >= tw.dur) this.cameraTween = null;
     }
     this.controls.update();
+    this._updateWorldDetail();
     if (this.waterNormal) {
       this.waterNormal.offset.x = (this.waterNormal.offset.x + dtReal * 0.008) % 1;
       this.waterNormal.offset.y = (this.waterNormal.offset.y + dtReal * 0.003) % 1;

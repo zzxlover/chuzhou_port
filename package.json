@@ -1,6 +1,6 @@
 {
   "name": "xzport-digital-operations",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "徐州港顺堤河作业区 · 数字运营中枢（可运行港口运营模拟器）",
   "type": "module",
@@ -10,6 +10,8 @@
     "build": "node scripts/build.mjs",
     "test": "node tests/run-tests.mjs",
     "test:ui": "node tests/ui-smoke.mjs",
+    "test:perf": "node tests/perf-probe.mjs --assert",
+    "shots": "node scripts/capture-showcase.mjs",
     "package:standalone": "node scripts/package-standalone.mjs",
     "package:release": "node scripts/package-release.mjs",
     "package": "node scripts/build.mjs && node scripts/package-standalone.mjs && node scripts/package-release.mjs"

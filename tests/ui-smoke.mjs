@@ -11,7 +11,9 @@ import { startServer } from "../server.js";
 import { createMockDeepSeek } from "./mock-deepseek.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const shots = path.join(root, "docs", "screenshots");
+// QA screenshots go to an ignored folder so they never overwrite the curated
+// showcase images under docs/screenshots (use `npm run shots` to regenerate those).
+const shots = path.join(root, "test-output_ui_shots");
 fs.mkdirSync(shots, { recursive: true });
 
 function findBrowser() {
@@ -267,6 +269,36 @@ try {
     assert.equal(await page.evaluate(() => window.__app.scene.timePreset), "night");
     await page.click('#time-group button[data-time="day"]');
     await page.waitForTimeout(500);
+  });
+  await step("quality modes cycle 自动 → 高 → 性能 → 自动", async () => {
+    await page.evaluate(() => { window.__app.state.autoQuality = true; });
+    const modes = [];
+    for (let i = 0; i < 3; i++) {
+      await page.click("#btn-quality");
+      await page.waitForTimeout(500);
+      modes.push(
+        await page.evaluate(() => {
+          const s = window.__app.scene;
+          const st = window.__app.state;
+          return {
+            mode: st.qualityMode,
+            q: s.quality,
+            shadows: s.renderer.shadowMap.enabled,
+            btn: document.querySelector("#btn-quality").textContent,
+            pr: +s.renderer.getPixelRatio().toFixed(2),
+          };
+        }),
+      );
+    }
+    assert.deepEqual(modes.map((m) => m.mode), ["high", "low", "auto"]);
+    assert.match(modes[0].btn, /画质 · 高/);
+    assert.equal(modes[0].shadows, true);
+    assert.match(modes[1].btn, /画质 · 性能/);
+    assert.equal(modes[1].shadows, false);
+    assert.match(modes[2].btn, /画质 · 自动/);
+    assert.equal(modes[2].shadows, true);
+    // Freeze auto-tuning again for deterministic reset/layout checks below.
+    await page.evaluate(() => { window.__app.state.autoQuality = true; });
   });
   await step("speed and pause control the simulation clock", async () => {
     await page.click('#speed-group button[data-speed="8"]');

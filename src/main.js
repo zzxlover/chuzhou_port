@@ -35,6 +35,8 @@ const state = {
   inspectorInteracting: false,
   lastFpsUpdate: 0,
   frames: 0,
+  _slowFrames: 0,
+  slowPct: 0,
   fps: 0,
   lastTickerAt: 0,
   lastTickerText: "",
@@ -45,7 +47,21 @@ const state = {
   loading: { step: 0, total: 1 },
   autoQuality: false,
   perfSamples: [],
+  qualityMode: "auto",
+  autoStage: 0,
+  autoScale: 1,
+  autoTuneAfter: 0,
+  autoCooldownUntil: 0,
+  autoWindow: 3,
+  autoSlowStrikes: 0,
+  autoLowTuning: false,
+  autoLowStage: 0,
 };
+// Render-scale ladder for "自动" quality (multiplied with the DPR-aware base).
+const AUTO_SCALES = [1, 0.86, 0.8];
+// Extra ladder used only when auto has already fallen back to "性能" and the
+// device is still GPU-starved (e.g. a video playing on the same integrated GPU).
+const AUTO_LOW_SCALES = [1, 0.88, 0.78];
 
 // ------------------------------------------------------------------ loading UI
 function setLoadingProgress(pct, text) {
@@ -122,6 +138,10 @@ async function boot() {
       updateAIBadge();
     });
     finishLoading();
+    // Give shaders / texture upload / first shadow pass time to settle before
+    // judging frame rate (otherwise start-up hitches cause a false downgrade).
+    state.autoTuneAfter = performance.now() + 4200;
+    state.autoWindow = 3;
     state.lastTickerAt = performance.now();
     requestAnimationFrame(frame);
     // expose for acceptance tests and console debugging
@@ -142,8 +162,14 @@ function frame(now) {
   const dtReal = Math.min(0.12, Math.max(0, (now - prev) / 1000));
   state._lastFrame = now;
   state.frames++;
+  // A frame longer than ~1.5 vsync intervals is perceived as a stutter; track
+  // it separately from the FPS average so "自动" can react to uneven delivery.
+  if (dtReal > 0.0235) state._slowFrames++;
   if (now - state.lastFpsUpdate > 600) {
     state.fps = Math.round((state.frames * 1000) / (now - state.lastFpsUpdate));
+    const slowPct = state.frames > 0 ? state._slowFrames / state.frames : 0;
+    state.slowPct = slowPct;
+    state._slowFrames = 0;
     state.frames = 0;
     state.lastFpsUpdate = now;
     const fpsEl = $("fps");
@@ -153,7 +179,7 @@ function frame(now) {
       const info = state.scene.renderer.info.render;
       stat.textContent = `CALL ${info.calls} · TRI ${(info.triangles / 1000).toFixed(1)}k`;
     }
-    notePerformance(state.fps);
+    notePerformance(state.fps, slowPct);
   }
   if (state.engine && state.scene) {
     let remaining = state.paused ? 0 : dtReal * state.speed;
@@ -175,20 +201,122 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-function notePerformance(fps) {
-  if (!state.booted || state.autoQuality || state.paused || !state.scene || state.scene.quality !== "high") return;
+function notePerformance(fps, slowPct = 0) {
+  if (!state.booted || state.paused || !state.scene) return;
+  const tuningLow = state.autoLowTuning && state.qualityMode === "low";
+  if (!tuningLow && (state.autoQuality || state.qualityMode !== "auto")) return;
   if (!(fps > 0) || document.visibilityState === "hidden") return;
-  state.perfSamples.push(fps);
-  if (state.perfSamples.length < 7) return;
-  const avg = state.perfSamples.reduce((a, b) => a + b, 0) / state.perfSamples.length;
+  const now = performance.now();
+  if (now < state.autoTuneAfter || now < state.autoCooldownUntil) return;
+  state.perfSamples.push({ fps, slow: slowPct });
+  if (state.perfSamples.length < (state.autoWindow || 3)) return;
+  const avg = state.perfSamples.reduce((a, b) => a + b.fps, 0) / state.perfSamples.length;
+  const avgSlow = state.perfSamples.reduce((a, b) => a + b.slow, 0) / state.perfSamples.length;
   state.perfSamples = [];
-  if (avg < 26) {
-    state.autoQuality = true;
-    state.scene.setQuality("low");
-    const qb = $("btn-quality");
-    if (qb) qb.textContent = "画质 · 性能（自动）";
-    toast("检测到当前设备帧率较低，已自动切换到性能画质；可点击右上角「画质」随时切回高画质。", "warn");
+  const smooth = (avg >= 57 && avgSlow <= 0.05) || (avg >= 53 && avgSlow <= 0.02);
+  const qb = $("btn-quality");
+  if (tuningLow) {
+    if (smooth) {
+      state.autoSlowStrikes = 0;
+      return;
+    }
+    // Already in shadow-less performance mode; keep trading resolution only
+    // while the GPU is under external pressure.
+    if (state.autoLowStage < AUTO_LOW_SCALES.length - 1) {
+      state.autoLowStage++;
+      const sc = AUTO_LOW_SCALES[state.autoLowStage];
+      state.scene.setLowRenderScale(sc);
+      state.autoCooldownUntil = now + 900;
+      state.autoTuneAfter = now + 900;
+      if (qb) qb.title = `画质模式 · 性能（自动降级 · 当前 ${Math.round(sc * 100)}% 渲染比例）`;
+    }
+    return;
   }
+  // Comfortable: high average AND even frame pacing. A 55 FPS average with 6%
+  // dropped frames still shows visible micro-stutter, so step down in that case.
+  if (smooth) {
+    state.autoSlowStrikes = 0;
+    return;
+  }
+  // At the base stage, require two consecutive bad windows before stepping
+  // down. A single transient (GC, a background tab, a screenshot) should not
+  // permanently reduce sharpness; a genuinely slow view (<40 FPS) reacts at once.
+  if (state.autoStage === 0 && avg >= 40 && state.autoSlowStrikes < 1) {
+    state.autoSlowStrikes = 1;
+    state.autoCooldownUntil = now + 450;
+    state.autoTuneAfter = now + 450;
+    return;
+  }
+  state.autoSlowStrikes = 0;
+  // Very slow even at base resolution: no point stepping resolution down slowly.
+  if (avg < 24 || state.autoStage >= AUTO_SCALES.length - 1) {
+    autoFallbackLow();
+    return;
+  }
+  // First line of defence: keep shadows, trade a little render resolution.
+  state.autoStage++;
+  state.autoScale = AUTO_SCALES[state.autoStage];
+  state.scene.setAutoRenderScale(state.autoScale);
+  state.autoCooldownUntil = now + 900;
+  state.autoTuneAfter = now + 900;
+  if (qb) qb.title = `画质模式 · 自动（当前渲染比例 ${Math.round(state.autoScale * 100)}%）`;
+}
+
+function autoFallbackLow() {
+  state.qualityMode = "low";
+  state.autoQuality = true;
+  state.autoLowTuning = true;
+  state.autoLowStage = 0;
+  state.perfSamples = [];
+  state.autoSlowStrikes = 0;
+  state.autoWindow = 2;
+  state.scene.setQuality("low");
+  state.autoCooldownUntil = 0;
+  state.autoTuneAfter = performance.now() + 1300;
+  const qb = $("btn-quality");
+  if (qb) {
+    qb.textContent = "画质 · 性能（自动）";
+    qb.title = "画质模式 · 性能（自动降级：关闭阴影；必要时继续降低渲染比例）";
+  }
+  toast("检测到当前设备帧率偏低，已自动切换到性能画质；点击右上角「画质」可切回自动/高画质。", "warn");
+}
+
+function resetAutoForView(fast = true) {
+  if (!state.scene) return;
+  const now = performance.now();
+  if (state.autoLowTuning) {
+    // Leaving a heavy view: retry full auto (shadows + base resolution) instead
+    // of staying stuck in performance mode for the rest of the session.
+    state.autoLowTuning = false;
+    state.autoLowStage = 0;
+    state.autoQuality = false;
+    state.qualityMode = "auto";
+    state.autoStage = 0;
+    state.autoScale = 1;
+    state.perfSamples = [];
+    state.autoCooldownUntil = 0;
+    state.autoSlowStrikes = 0;
+    state.autoWindow = fast ? 2 : 3;
+    state.autoTuneAfter = now + (fast ? 1300 : 2400);
+    state.scene.setQuality("high", { auto: true });
+    const qb = $("btn-quality");
+    if (qb) {
+      qb.textContent = "画质 · 自动";
+      qb.title = "画质模式 · 自动（按帧率自适应渲染比例，必要时关闭阴影）";
+    }
+    return;
+  }
+  if (state.qualityMode !== "auto" || state.autoQuality) return;
+  state.autoStage = 0;
+  state.autoScale = 1;
+  state.perfSamples = [];
+  state.autoCooldownUntil = 0;
+  state.autoSlowStrikes = 0;
+  state.autoWindow = fast ? 2 : 3;
+  state.autoTuneAfter = now + (fast ? 1300 : 2400);
+  state.scene.setAutoRenderScale(1);
+  const qb = $("btn-quality");
+  if (qb) qb.title = "画质模式 · 自动（按帧率自适应渲染比例，必要时关闭阴影）";
 }
 
 // ------------------------------------------------------------------ periodic UI
@@ -200,15 +328,17 @@ function renderAll() {
   renderClock(snap);
   renderKpis(snap);
   updateShipList(snap.ships);
-  updateYardList(snap.yards);
-  updateEquipmentList(snap);
+  if (state.tab === "yard") {
+    updateYardList(snap.yards);
+    updateEquipmentList(snap);
+  }
   updateBillsTicker(snap);
   renderInspector(snap);
 }
 
 let lastUiRender = 0;
 setInterval(() => {
-  if (!state.engine) return;
+  if (!state.engine || document.visibilityState === "hidden") return;
   renderAll();
 }, 260);
 
@@ -263,7 +393,6 @@ function updateShipList(ships) {
       el.type = "button";
       el.className = "ship-item";
       el.addEventListener("click", () => selectActor(`ship:${s.id}`));
-      host.appendChild(el);
       rec = { el, sig: null, bar: null };
       shipEls.set(s.id, rec);
     }
@@ -279,7 +408,16 @@ function updateShipList(ships) {
     }
     rec.el.className = "ship-item status-" + s.status + (state.selected === `ship:${s.id}` ? " selected" : "");
     if (rec.bar) rec.bar.style.width = Math.round(clamp(s.progress, 0, 1) * 100) + "%";
-    host.appendChild(rec.el);
+  }
+  // Only touch the DOM order when it actually changes; moving nodes every UI
+  // tick causes needless reflow and can swallow click events mid-operation.
+  const order = active.map((s) => s.id).join(",");
+  if (host.dataset.order !== order) {
+    for (const s of active) {
+      const rec = shipEls.get(s.id);
+      if (rec) host.appendChild(rec.el);
+    }
+    host.dataset.order = order;
   }
 }
 
@@ -395,7 +533,7 @@ function selectActor(id, opts = {}) {
   state.selected = id;
   state.inspectorInteracting = false;
   if (state.scene) state.scene.setSelection(id);
-  if (opts.fly && state.scene) state.scene.focusActor(state.engine, id);
+  if (opts.fly && state.scene) focusActorById(id);
   renderInspector(snap, true);
   const ins = $("inspector");
   if (ins) ins.classList.remove("hidden");
@@ -780,6 +918,9 @@ function resetScenario() {
   state.aiLastError = null;
   state.paused = false;
   state.autoPatrolAt = performance.now();
+  state.perfSamples = [];
+  state.autoTuneAfter = performance.now() + 2400;
+  resetAutoForView(false);
   const ins = $("inspector");
   if (ins) ins.classList.add("hidden");
   initChat();
@@ -892,12 +1033,9 @@ function bindStaticUI() {
   });
   // quality
   $("btn-quality").addEventListener("click", () => {
-    const low = state.scene.quality !== "low";
-    state.scene.setQuality(low ? "low" : "high");
-    state.autoQuality = true;
-    state.perfSamples = [];
-    $("btn-quality").textContent = low ? "画质 · 性能" : "画质 · 高";
-    toast(low ? "已切换到性能画质（关闭阴影与高像素比）" : "已切换到高画质", "ok");
+    const order = ["auto", "high", "low"];
+    const next = order[(order.indexOf(state.qualityMode) + 1) % order.length];
+    applyQualityMode(next);
   });
   $("btn-fullscreen").addEventListener("click", async () => {
     try {
@@ -913,6 +1051,7 @@ function bindStaticUI() {
       document.querySelectorAll("#right-tabs .tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
       document.querySelectorAll("#right-panel .tab-pane").forEach((p) => p.classList.toggle("active", p.id === "tab-" + btn.dataset.tab));
       state.tab = btn.dataset.tab;
+      renderAll();
     });
   });
   // camera presets
@@ -965,7 +1104,7 @@ function bindStaticUI() {
   // inspector events
   $("inspector-close").addEventListener("click", () => selectActor(null));
   $("inspector-focus").addEventListener("click", () => {
-    if (state.selected && state.scene) state.scene.focusActor(state.engine, state.selected);
+    if (state.selected && state.scene) focusActorById(state.selected);
   });
   const ib = $("inspector-body");
   ib.addEventListener("click", (e) => {
@@ -974,7 +1113,7 @@ function bindStaticUI() {
     const action = btn.dataset.action;
     const id = btn.dataset.id;
     if (action === "focus") {
-      if (state.scene) state.scene.focusActor(state.engine, id);
+      if (state.scene) focusActorById(id);
       return;
     }
     if (action === "toggle-pause") {
@@ -1062,6 +1201,47 @@ function togglePauseActor(id) {
   renderInspector(state.engine.getSnapshot(), true);
 }
 
+function applyQualityMode(mode, opts = {}) {
+  if (!state.scene) return;
+  state.qualityMode = mode;
+  state.perfSamples = [];
+  state.autoScale = 1;
+  state.autoCooldownUntil = 0;
+  state.autoLowTuning = false;
+  state.autoLowStage = 0;
+  state.autoSlowStrikes = 0;
+  state.autoWindow = 3;
+  const qb = $("btn-quality");
+  if (mode === "auto") {
+    state.autoQuality = false;
+    state.autoStage = 0;
+    state.scene.setQuality("high", { auto: true });
+    resetAutoForView(false);
+    state.autoTuneAfter = performance.now() + 3000;
+    if (qb) {
+      qb.textContent = "画质 · 自动";
+      qb.title = "画质模式 · 自动（按帧率自适应渲染比例，必要时关闭阴影）";
+    }
+    if (!opts.silent) toast("画质：自动（优先保持 45–60 FPS，必要时自动微调渲染比例）", "ok");
+  } else if (mode === "high") {
+    state.autoQuality = true;
+    state.scene.setQuality("high");
+    if (qb) {
+      qb.textContent = "画质 · 高";
+      qb.title = "画质模式 · 高（完整阴影 + 原生分辨率）";
+    }
+    if (!opts.silent) toast("画质：高（完整阴影与原生分辨率；帧率偏低时可切回自动/性能）", "ok");
+  } else {
+    state.autoQuality = true;
+    state.scene.setQuality("low");
+    if (qb) {
+      qb.textContent = "画质 · 性能";
+      qb.title = "画质模式 · 性能（关闭阴影，优先流畅）";
+    }
+    if (!opts.silent) toast("画质：性能（关闭阴影与高分辨率，优先流畅）", "ok");
+  }
+}
+
 function applyLightPreset(name) {
   if (!state.scene) return;
   state.timePreset = name;
@@ -1073,7 +1253,14 @@ function setCameraPreset(name) {
   if (!state.scene) return;
   state.cameraPreset = name;
   state.scene.setCameraPreset(name);
+  resetAutoForView();
   document.querySelectorAll("#cam-group button").forEach((b) => b.classList.toggle("active", b.dataset.camera === name));
+}
+
+function focusActorById(id) {
+  if (!state.scene || !state.engine || !id) return;
+  state.scene.focusActor(state.engine, id);
+  resetAutoForView();
 }
 
 // boot
