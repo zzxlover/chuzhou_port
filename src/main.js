@@ -1,3 +1,4 @@
+import { bindMonitor, renderMonitor, showShip } from "./monitor.js";
 // XZPORT Digital Operations — application entry point.
 import worldConfig from "./config/world.json";
 import { PortSim, RATES } from "./sim/PortSim.js";
@@ -22,7 +23,7 @@ const state = {
   paused: false,
   speed: 4,
   selected: null,
-  tab: "chat",
+  tab: "monitor",
   chatBusy: false,
   billBusy: false,
   aiSettings: loadAISettings(),
@@ -110,6 +111,7 @@ function toast(text, kind = "") {
 // ------------------------------------------------------------------ boot
 async function boot() {
   bindStaticUI();
+  bindMonitor(state, selectActor, renderAll);
   try {
     const scene = new PortScene({
       container: $("canvas-container"),
@@ -191,7 +193,7 @@ function frame(now) {
       remaining -= step;
       steps++;
     }
-    state.scene.update(state.engine, dtReal * state.speed, dtReal);
+    state.scene.update(state.engine, state.paused ? 0 : dtReal * state.speed, dtReal);
   }
   if (state.booted && state.aiSettings.autoPatrol && state.engine && !state.paused && !state.chatBusy && !state.billBusy) {
     if (now - state.autoPatrolAt > 60000 && document.visibilityState !== "hidden") {
@@ -328,6 +330,7 @@ function renderAll() {
   state.snapshot = snap;
   renderClock(snap);
   renderKpis(snap);
+  if (state.tab === 'monitor') renderMonitor(snap, worldConfig, esc);
   updateShipList(snap.ships);
   if (state.tab === "yard") {
     updateYardList(snap.yards);
@@ -351,6 +354,8 @@ function renderClock(snap) {
   if (shift) shift.textContent = hour >= 6 && hour < 14 ? "早班" : hour >= 14 && hour < 22 ? "中班" : "夜班";
   const speedLabel = $("sim-speed-label");
   if (speedLabel) speedLabel.textContent = state.paused ? "已暂停" : `×${state.speed}`;
+  $("shift-tag").textContent = `列车 ${snap.kpis.activeTrain} 列 · 受煤坑 ${snap.kpis.activeHoppers} 处`;
+  $("viewport-caption").classList.toggle("paused",state.paused);
   const vp = $("vp-status");
   if (vp) vp.textContent = state.paused ? "仿真已暂停" : `仿真运行 ×${state.speed}`;
   document.querySelectorAll("#speed-group button").forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === state.speed));
@@ -367,9 +372,9 @@ function renderKpis(snap) {
   const k = snap.kpis;
   const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
   set("kpi-ships", k.shipsInPort);
-  set("kpi-ships-sub", `装船 ${k.shipsLoading} · 在途/锚泊 ${k.shipsInbound}`);
+  set("kpi-ships-sub", `装船 ${k.shipsLoading} · 进港待泊 ${k.shipsInbound}`);
   set("kpi-progress", Math.round(k.loadingProgress * 100));
-  set("kpi-progress-sub", `装船机作业 ${k.loadersActive} 台`);
+  set("kpi-progress-sub", `装船 ${snap.loaders.filter(l => l.transfer.running).length} 台运行`);
   set("kpi-loaded", fmtInt(k.todayLoaded));
   set("kpi-stock", fmtInt(k.stockTotal));
   set("kpi-trucks", k.trucksActive);
@@ -382,7 +387,9 @@ const shipEls = new Map();
 function updateShipList(ships) {
   const host = $("ship-list");
   if (!host) return;
-  const active = ships.filter((s) => !["departed", "cancelled"].includes(s.status));
+  const active = ships.filter(s => showShip(s.status, $("ship-filter").value));
+  $("vessel-count").textContent = active.length;
+  host.classList.toggle("empty", !active.length);
   const ids = new Set(active.map((s) => s.id));
   for (const [id, rec] of shipEls) {
     if (!ids.has(id)) { rec.el.remove(); shipEls.delete(id); }
@@ -397,17 +404,20 @@ function updateShipList(ships) {
       rec = { el, sig: null, bar: null };
       shipEls.set(s.id, rec);
     }
-    const sig = [s.name, s.alias, s.status, s.coalType, s.demand, s.plannedBerth, s.plannedLoader, s.arriveClock, s.plannedStartClock, s.waitingMaterial, s.paused, s.tag, s.cargoStack.map((l) => l.yardId).join(",")].join("|");
+    const stopped = state.snapshot.loaders.find(l => l.shipId === s.id)?.transfer.stopped;
+    const sig = [stopped,s.name, s.alias, s.status, s.coalType, s.demand, s.plannedBerth, s.plannedLoader, s.arriveClock, s.plannedStartClock, s.waitingMaterial, s.paused, s.tag, s.cargoStack.map((l) => l.yardId).join(",")].join("|");
     if (rec.sig !== sig) {
-      const extra = s.waitingMaterial ? " · 待料" : s.paused ? " · 暂停" : "";
+      const status = s.waitingMaterial ? "待料" : stopped || s.paused ? "已暂停" : s.statusLabel;
       rec.el.innerHTML = `
-        <div class="ship-head"><span class="ship-name"><b>${esc(s.alias)}</b>${esc(s.name)}</span><span class="status-pill ${esc(s.status)}">${esc(s.statusLabel)}${extra}</span></div>
-        <div class="ship-meta"><span>${esc(s.plannedBerth || "-")} 泊位 · ${esc(s.plannedLoader || "-")} 装船机 · ${esc(s.coalType)}</span><span>${esc(s.arriveClock)} 到</span></div>
+        <div class="ship-head"><span class="ship-name"><b>${esc(s.alias)}</b>${esc(s.name)}</span><span class="status-pill ${stopped || s.paused || s.waitingMaterial ? "hold" : esc(s.status)}">${esc(status)}</span></div>
+        <div class="ship-meta"><span>${esc(s.plannedBerth || "-")} · ${esc(s.plannedLoader || "-")} · ${esc(s.coalType)}</span><span class="tonnage"></span></div>
         <div class="ship-progress"><i></i></div>`;
       rec.bar = rec.el.querySelector(".ship-progress i");
+      rec.tons = rec.el.querySelector(".tonnage");
       rec.sig = sig;
     }
     rec.el.className = "ship-item status-" + s.status + (state.selected === `ship:${s.id}` ? " selected" : "");
+    rec.tons.textContent = s.status === "scheduled" ? `${s.arriveClock} 到港` : `${fmtInt(s.loadedTons)} / ${fmtInt(s.demand)} t`;
     if (rec.bar) rec.bar.style.width = Math.round(clamp(s.progress, 0, 1) * 100) + "%";
   }
   // Only touch the DOM order when it actually changes; moving nodes every UI
@@ -426,17 +436,28 @@ function updateShipList(ships) {
 function updateYardList(yards) {
   const host = $("yard-list");
   if (!host) return;
-  host.innerHTML = yards
+  const key = yards.map(y => [y.id,y.coalType,y.stock,y.reserved,y.received].join(':')).join('|');
+  if (host.dataset.key === key) return;
+  host.dataset.key = key;
+  const html = yards
     .map((y) => {
-      const pct = clamp(Math.round(y.percent * 100), 2, 100);
-      return `<div class="yard-card ${y.available < 600 ? "low" : ""}">
+      const pct = clamp(Math.round(y.percent * 100), 0, 100);
+      return `<button data-yard="${esc(y.id)}" class="yard-card ${y.available < 600 ? "low" : ""}">
         <div class="yard-card-head"><span class="yard-id">${esc(y.id)}</span><span class="yard-coal">${esc(y.coalType)}</span></div>
         <div class="yard-stock">${fmtInt(y.stock)}<small>t · 可用 ${fmtInt(y.available)}</small></div>
         <div class="yard-meta">已占 ${fmtInt(y.reserved)}t · 累计入库 ${fmtInt(y.received)}t</div>
         <div class="yard-bar"><i style="width:${pct}%"></i></div>
-      </div>`;
+      </button>`;
     })
     .join("");
+  const tmp = document.createElement("template");
+  tmp.innerHTML = html;
+  if (host.childElementCount !== yards.length) host.replaceChildren(tmp.content);
+  else Array.from(tmp.content.children).forEach((n, i) => {
+    const el = host.children[i];
+    el.className = n.className;
+    if (el.innerHTML !== n.innerHTML) el.replaceChildren(...n.childNodes);
+  });
 }
 
 const equipEls = new Map();
@@ -446,10 +467,10 @@ function updateEquipmentList(snap) {
   const items = [];
   for (const l of snap.loaders) {
     const ship = l.shipId ? snap.ships.find((s) => s.id === l.shipId) : null;
-    items.push({ id: `loader:${l.id}`, name: l.id, desc: `装船机 · ${ship ? `${ship.alias} ${ship.name}` : "待命"}`, state: l.state === "loading" ? "装船中" : l.state === "to_ship" ? "对位中" : "待命", cls: l.paused ? "paused" : l.state !== "idle" ? "active" : "" });
+    items.push({ id: `loader:${l.id}`, name: l.id, desc: `装船机 · ${ship ? `${ship.alias} ${ship.name}` : "待命"}`, state: l.transfer.label, cls: l.transfer.stopped ? "paused" : l.state !== "idle" ? "active" : "" });
   }
   for (const s of snap.stackers) {
-    items.push({ id: `stacker:${s.id}`, name: s.id, desc: `斗轮堆取料机 · ${s.yards.join("/")}`, state: s.paused ? "暂停" : s.active ? "取料中" : "待命", cls: s.paused ? "paused" : s.active ? "active" : "" });
+    items.push({ id: `stacker:${s.id}`, name: s.id, desc: `斗轮堆取料机 · ${s.yards.join("/")}`, state: s.operation, cls: s.paused ? "paused" : s.active ? "active" : "" });
   }
   for (const g of snap.gantries) {
     items.push({ id: `gantry:${g.id}`, name: g.id, desc: `轨道吊 · 集装箱堆场`, state: "自动", cls: "" });
@@ -532,6 +553,7 @@ function selectActor(id, opts = {}) {
   const actor = findActor(snap, id);
   if (!actor) return;
   state.selected = id;
+  $("app").removeAttribute("data-drawer");
   state.inspectorInteracting = false;
   if (state.scene) state.scene.setSelection(id);
   if (opts.fly && state.scene) focusActorById(id);
@@ -588,7 +610,8 @@ function renderInspector(snap, force = false) {
     const ship = l.shipId ? snap.ships.find((s) => s.id === l.shipId) : null;
     kickerText = "EQUIPMENT / 装船机";
     titleText = `${l.id} 装船机`;
-    html += row("状态", l.paused ? "已暂停" : l.state === "loading" ? "装船作业" : l.state === "to_ship" ? "移动对位" : "待命");
+    html += row("状态", l.transfer.label);
+    if (l.transfer.yard) html += row("本批煤流", [l.transfer.yard,l.transfer.stacker,l.transfer.line,l.id,l.transfer.berth].join(" → "));
     html += row("当前船舶", ship ? `${ship.alias} ${ship.name}` : "无");
     html += row("走行位置", l.x.toFixed(1) + " m");
     html += row("作业范围", l.zones.join(" / "));
@@ -601,14 +624,14 @@ function renderInspector(snap, force = false) {
     const s = actor;
     kickerText = "EQUIPMENT / 堆取料机";
     titleText = `${s.id} 斗轮堆取料机`;
-    html += row("状态", s.paused ? "已暂停" : s.active ? "取料 / 堆料作业" : "待命");
+    html += row("状态", s.operation + (s.activeYard ? " · " + s.activeYard : ""));
     html += row("服务堆场", s.yards.join(" / "));
     html += row("走行位置", s.x.toFixed(1) + " m");
     html += row("轨道位置", "v = " + s.v.toFixed(2) + " m");
     html += `<div class="slider-row"><span>回转偏移</span><input type="range" min="-1.4" max="1.4" step="0.01" value="${Number(s.manualYaw).toFixed(2)}" data-action="stacker-yaw" data-id="${esc(s.id)}" /><output>${Number(s.manualYaw).toFixed(2)}</output></div>`;
     html += `<div class="slider-row"><span>俯仰偏移</span><input type="range" min="-0.3" max="0.4" step="0.01" value="${Number(s.manualBoom).toFixed(2)}" data-action="stacker-boom" data-id="${esc(s.id)}" /><output>${Number(s.manualBoom).toFixed(2)}</output></div>`;
     html += `<div class="insp-actions"><button class="insp-btn warn" data-action="toggle-pause" data-id="${esc(state.selected)}">${s.paused ? "恢复设备" : "暂停设备"}</button><button class="insp-btn" data-action="reset-offset" data-id="${esc(state.selected)}">偏移归零</button><button class="insp-btn" data-action="focus" data-id="${esc(state.selected)}">定位视角</button></div>`;
-    html += `<div class="insp-note">堆取料机自动跟随有作业需求的堆场动画，人工可调整回转、俯仰与暂停。</div>`;
+    html += `<div class="insp-note">暂停设备将停止相应堆场的装船出料。入库仍按受煤坑及翻车机的仿真计划结算。</div>`;
   } else if (kind === "gantry") {
     const g = actor;
     kickerText = "EQUIPMENT / 轨道吊";
@@ -656,7 +679,7 @@ function renderInspector(snap, force = false) {
   const kickEl = $("inspector-kicker");
   if (titleEl) titleEl.textContent = titleText;
   if (kickEl) kickEl.textContent = kickerText;
-  body.innerHTML = html;
+  if (body.innerHTML !== html) body.innerHTML = html;
 }
 
 // ------------------------------------------------------------------ chat
@@ -722,12 +745,12 @@ function updateAIBadge() {
   const model = s.model || "deepseek-flash";
   if (!s.enabled) {
     badge.classList.add("local");
-    badgeText.textContent = "AI 协同已关闭 · 本地规则引擎";
+    badgeText.textContent = "本地规则引擎";
     if (stripTitle) stripTitle.textContent = "本地规则引擎 + 栈式调度";
     if (stripSub) stripSub.textContent = "可在 API 设置中重新启用 DeepSeek Flash 协同";
   } else if (!aiUsable()) {
     badge.classList.add("local");
-    badgeText.textContent = "本地规则引擎 · 未配置 API Key";
+    badgeText.textContent = "本地规则引擎";
     if (stripTitle) stripTitle.textContent = "本地规则引擎在线 · 未接入大模型";
     if (stripSub) stripSub.textContent = "点击配置，填入 DeepSeek API Key 后启用 Flash 智能判断";
   } else if (state.aiLastError) {
@@ -1096,7 +1119,7 @@ async function submitBillWithAI(text) {
     if (resultEl && local?.ok) {
       resultEl.insertAdjacentHTML(
         "afterbegin",
-        `<div class="bill-ai-reply" style="border-left-color:#ff6b70;background:rgba(255,107,112,.08);color:#ffc9ca">AI 全权调度失败：${esc(state.aiLastError)}<br/>已自动回退本地规则排程（泊位/堆场仍由引擎自动分配）。</div>`,
+        `<div class="bill-ai-reply" style="border-left-color:#ff6b70;background:rgba(255,107,112,.08);color:#992a32">AI 全权调度失败：${esc(state.aiLastError)}<br/>已自动回退本地规则排程（泊位/堆场仍由引擎自动分配）。</div>`,
       );
     }
     addChatMessage({
@@ -1439,7 +1462,7 @@ function togglePauseActor(id) {
   if (kind === "ship") {
     const ship = state.engine.shipById.get(id.slice(5));
     if (!ship) return;
-    const pause = !ship.paused;
+    const pause = !actor.paused;
     state.engine.applyAction({ type: pause ? "pause_ship" : "resume_ship", ship: ship.id });
   } else if (kind === "loader") {
     const l = state.engine.loaders.find((x) => x.id === id.slice(7));

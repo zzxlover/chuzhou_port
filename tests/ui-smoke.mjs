@@ -378,6 +378,72 @@ try {
     assert.deepEqual(consoleErrors, []);
   });
 
+  await step("all 11 machines render after reset and switch detail on approach", async () => {
+    await page.click("#btn-pause");
+    const visible = await page.evaluate(() => {
+      const {scene} = window.__app;
+      const equipment = [...scene.actors.values()].filter(a => a.levels);
+      return equipment.filter(a => {
+        let meshes = 0;
+        a.root.traverseVisible(o => { if (o.isMesh) meshes++; });
+        return meshes && a.root.parent === scene.scene && a.levels.some(o => o.visible);
+      }).length;
+    });
+    assert.equal(visible,11);
+    await page.click('[data-tab="monitor"]');
+    assert.equal(await page.locator("#berths button").count(),9);
+    assert.equal(await page.locator("#runs button").count(),4);
+    await page.click('#runs button[data-actor="loader:L2"]');
+    await page.waitForFunction(() => !window.__app.scene.cameraTween);
+    assert.equal(await page.evaluate(() => {
+      const actor = window.__app.scene.actors.get("loader:L2");
+      return actor.levels.some(o => o.name === "detailed" && o.visible)
+        && !actor.levels.some(o => o.name === "distant" && o.visible);
+    }),true);
+    await page.click("#inspector-close");
+    await page.click('[data-camera="overview"]');
+  });
+  await step("layers, filter and clear view work without changing the schedule", async () => {
+    const before = await page.evaluate(() => window.__app.sim.now);
+    await page.click("#btn-flow");
+    await page.waitForFunction(() => !window.__app.scene.terminal.links.visible);
+    await page.click("#btn-labels");
+    assert.ok(await page.locator("#label-layer").isHidden());
+    await page.click("#btn-panels");
+    assert.ok(await page.locator("#right-panel").isHidden());
+    await page.click("#btn-panels");
+    await page.click("#btn-flow");
+    await page.click("#btn-labels");
+    await page.selectOption("#ship-filter","planned");
+    assert.equal(await page.locator("#ship-list button").count(),
+      await page.evaluate(() => window.__app.sim.ships.filter(s => s.status === "scheduled").length));
+    await page.selectOption("#ship-filter","all");
+    assert.equal(await page.evaluate(() => window.__app.sim.now),before);
+    await page.click("#btn-pause");
+  });
+  await step("stockpile heights follow stock and reset from the original profile", async () => {
+    const result = await page.evaluate(() => {
+      const {scene,sim} = window.__app;
+      const positions = scene.worldScene.getObjectByName("W_Coal_Pile").geometry.attributes.position;
+      const yard = sim.yards[0];
+      const original = yard.stock;
+      const peak = () => {
+        scene.terminal.updatePiles(sim);
+        let max = -1;
+        for (let i=0;i<positions.count;i++) if (positions.getZ(i)<241.65) max = Math.max(max,positions.getY(i));
+        return max;
+      };
+      const a = peak();
+      yard.stock = original/2;
+      const b = peak();
+      yard.stock = 0;
+      const c = peak();
+      yard.stock = original;
+      return [a,b,c,peak()];
+    });
+    const [a,b,c,d] = result;
+    assert.ok(a>1 && Math.abs(b-0.08-(a-0.08)/2)<0.001 && c<0 && a===d);
+  });
   await step("1440x900 layout keeps panels and canvas inside viewport", async () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(800);

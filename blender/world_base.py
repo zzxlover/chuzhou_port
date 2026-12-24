@@ -751,7 +751,7 @@ def add_hopper_station(parts, line_u, lane_u, v_pit=58.0, seed=0):
             cv = v_pit + sv * 5.6
             parts.append(sbox("hopper_col", cu, cv, canopy_z / 2, 0.45, 0.45, canopy_z, "Paint_Orange", bevel=0.05))
             parts.append(sbox("hopper_colbase", cu, cv, 0.7, 0.7, 0.7, 1.0, "Steel_Dark", bevel=0.05))
-            parts.append(beam("hopper_brace", (cu, cv, 1.0), (cu, cv - sv * 2.8, canopy_z - 0.6), 0.14, "Steel_Dark"))
+            parts.append(beam("hopper_brace", (cu, -cv, 1.0), (cu, -cv + sv * 2.8, canopy_z - 0.6), 0.14, "Steel_Dark"))
     parts.append(sbox("hopper_canopy", lane_u, v_pit, canopy_z + 0.35, 11.4, 14.6, 0.35, "Roof_BlueLight", bevel=0.06, uv_tile=5.0))
     parts.append(sbox("hopper_canopy_fascia", lane_u, v_pit - 7.35, canopy_z + 0.35, 11.4, 0.22, 0.65, "Paint_Orange", bevel=0.04))
     parts.append(sbox("hopper_canopy_fascia2", lane_u, v_pit + 7.35, canopy_z + 0.35, 11.4, 0.22, 0.65, "Paint_Orange", bevel=0.04))

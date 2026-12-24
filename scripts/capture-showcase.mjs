@@ -46,12 +46,19 @@ console.log("[shots] loading app…");
 await page.goto(appServer.url, { waitUntil: "load", timeout: 120000 });
 await page.waitForFunction(() => window.__app && window.__app.state.booted, null, { timeout: 30000 });
 // Freeze adaptive quality at native 1x so screenshots are crisp and reproducible.
-await page.evaluate(() => { window.__app.state.autoQuality = true; });
+await page.evaluate(() => { window.__app.state.autoQuality = true; window.__app.state.speed = 1; });
 await page.waitForTimeout(3200);
 // Let the HUD FPS settle so the cover/overview screenshot shows the steady rate.
 await page.waitForFunction(() => window.__app.state.fps >= 55, null, { timeout: 9000 }).catch(() => {});
 await page.waitForTimeout(900);
 await shot("01-overview");
+
+// Capture an active machine before the demo vessels finish loading.
+await page.click('#runs button[data-actor="loader:L2"]');
+await page.waitForFunction(() => !window.__app.scene.cameraTween);
+await page.waitForTimeout(450);
+await shot("04-loader-inspector");
+await page.click("#inspector-close");
 
 await clickCam("rail");
 await shot("06-rail");
@@ -68,6 +75,7 @@ await page.click('#time-group button[data-time="day"]');
 await page.waitForTimeout(600);
 
 // Local rule chat: Y3 -> ship 7.
+await page.click('[data-tab="chat"]');
 await page.fill("#chat-input", "把 Y3 的煤给 7 号船");
 await page.click("#chat-send");
 await page.waitForFunction(() => !window.__app.state.chatBusy, null, { timeout: 15000 });
@@ -97,16 +105,6 @@ await shot("03-bill");
 await page.locator('[data-tab="chat"]').click();
 await page.waitForTimeout(600);
 await shot("09-ai-bill-chat");
-
-// Loader inspector with manual override sliders.
-await page.locator('[data-tab="yard"]').click();
-await page.waitForTimeout(350);
-await page.locator("#equipment-list .equip-row").nth(1).click();
-await page.waitForTimeout(800);
-await shot("04-loader-inspector");
-
-// Clean up.
-await page.click("#inspector-close");
 
 console.log(`[shots] captured 10 screenshots to docs/screenshots (errors: ${errors.length})`);
 await browser.close();

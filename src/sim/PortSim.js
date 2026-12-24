@@ -1036,6 +1036,9 @@ export class PortSim {
     let loaded = 0;
     while (left > 1e-6 && ship.cargoStack.length) {
       const lot = ship.cargoStack[ship.cargoStack.length - 1];
+      // Check each lot, including when one tick crosses a LIFO batch boundary.
+      const source = this.yardById.get(lot.yardId);
+      if (source && this.stackerStates[source.stacker]?.paused) break;
       const take = Math.min(lot.tons, left);
       if (take <= 1e-9) break;
       lot.tons -= take;
@@ -1168,25 +1171,39 @@ export class PortSim {
   }
 
   // ----------------------------------------------------------------- stackers
+  // Both the control room and the 3D layer use the current LIFO batch.
+  transferFor(loader) {
+    const ship = this.shipById.get(loader.shipId);
+    const lot = ship?.cargoStack.at(-1);
+    const yard = lot && this.yardById.get(lot.yardId);
+    const stacker = yard && this.stackerStates[yard.stacker];
+    const hold = loader.paused || ship?.paused || ship?.pauseUntil > this.now;
+    const loading = loader.state === "loading" && ship?.status === "loading";
+    const blocked = loading && stacker?.paused;
+    const running = Boolean(loading && !hold && !blocked && yard && !ship.waitingMaterial);
+    return {
+      shipId: ship?.id, berth: ship?.berth, yard: yard?.id,
+      line: yard && this.world.lines[yard.line]?.id, stacker: stacker?.id,
+      running, stopped: Boolean(hold || blocked),
+      label: hold ? "暂停" : blocked ? stacker.id + " 暂停" : running ? "装船中"
+        : loading ? "待料" : loader.state === "to_ship" ? "对位中" : "待命",
+    };
+  }
+
   _updateStackers(dt) {
+    const flows = this.loaders.map((l) => this.transferFor(l));
     for (const st of this.stackerStates) {
-      const activeShip = this.ships.some(
-        (s) => ["berthed", "loading"].includes(s.status) && s.cargoStack.some((l) => st.yards.includes(l.yardId)),
-      );
-      const activeTruck = this.trucks.some(
-        (t) =>
-          st.yards.includes(t.plannedYard) &&
-          ["to_hopper", "queued", "to_bay", "unloading"].includes(t.status),
-      );
-      const active = activeShip || activeTruck;
-      const targetX = active ? 590.0 : st.homeX;
-      if (!st.paused) {
-        const delta = targetX - st.x;
-        const step = Math.min(Math.abs(delta), 1.1 * dt);
-        st.x += Math.sign(delta) * step;
-      }
-      st.active = active;
-      st.targetX = targetX;
+      const out = flows.find((f) => f.running && f.stacker === st.id);
+      const receiving = (t) => !t.paused && t.status === "unloading" && st.yards.includes(t.plannedYard);
+      const inbound = this.trucks.find(receiving) || this.trains.find(receiving);
+      st.activeYard = out?.yard || inbound?.plannedYard || null;
+      st.active = Boolean(st.activeYard && !st.paused);
+      st.operation = st.paused ? "暂停" : out ? "取料中" : inbound ? "堆料中" : "待命";
+      // Use the pile block next to the assigned line as the visual work face.
+      const yard = this.yardById.get(st.activeYard);
+      const block = yard && this.world.yard.pile_blocks_u[yard.line];
+      st.targetX = block ? (block[0] + block[1]) / 2 : st.homeX;
+      if (!st.paused) st.x += clamp(st.targetX - st.x, -1.1 * dt, 1.1 * dt);
     }
   }
 
@@ -1626,6 +1643,7 @@ export class PortSim {
     if (!target) return false;
     target.paused = Boolean(paused);
     if (Boolean(paused) && target.pauseUntil) target.pauseUntil = 0;
+    this._updateStackers(0);
     this.log("manual", `${paused ? "暂停" : "恢复"} ${id}（人工干预）`);
     return true;
   }
@@ -1771,6 +1789,7 @@ export class PortSim {
     const loaders = this.loaders.map((l) => ({
       id: l.id,
       zones: l.zones,
+      transfer: this.transferFor(l),
       x: l.x,
       state: l.state,
       shipId: l.shipId,
@@ -1787,6 +1806,8 @@ export class PortSim {
       homeX: s.homeX,
       v: s.v,
       active: s.active,
+      operation: s.operation,
+      activeYard: s.activeYard,
       paused: s.paused,
       manualYaw: s.manualYaw,
       manualBoom: s.manualBoom,

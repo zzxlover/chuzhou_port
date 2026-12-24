@@ -14,45 +14,33 @@
       <div id="viewport">
         <div id="canvas-container"></div>
         <div id="label-layer"></div>
-        <div class="viewport-vignette"></div>
-        <div class="viewport-scanlines"></div>
-        <div class="hud-corner tl"></div>
-        <div class="hud-corner tr"></div>
-        <div class="hud-corner bl"></div>
-        <div class="hud-corner br"></div>
-        <div id="viewport-caption">
-          <span class="vp-dot"></span>
-          <span>XZPORT DIGITAL TWIN</span>
-          <span class="vp-sep">/</span>
-          <span id="vp-status">实时仿真</span>
+        <div id="scene-tools">
+          <button id="btn-panels" title="收起或展开侧栏" aria-pressed="false"><i data-icon="panels"></i>净屏</button>
+          <button id="btn-labels" aria-pressed="true"><i data-icon="pin"></i>标注</button>
+          <button id="btn-flow" aria-pressed="true" title="显示或隐藏当前装船批次的输送路径示意"><i data-icon="route"></i>煤流</button>
         </div>
+        <div id="viewport-caption"><span class="vp-dot"></span><span id="vp-status">仿真运行</span></div>
+        <div id="mobile-panels"><button data-panel="left">船舶计划</button><button data-panel="right">调度中心</button></div>
       </div>
 
       <!-- top command bar -->
       <header id="topbar">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 48 48" width="42" height="42">
-              <defs>
-                <linearGradient id="bm" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#7af2ff" />
-                  <stop offset="1" stop-color="#1a86d9" />
-                </linearGradient>
-              </defs>
-              <path d="M24 3 43 14v20L24 45 5 34V14Z" fill="none" stroke="url(#bm)" stroke-width="1.6" />
-              <path d="M16 15h5l3 7 3-7h5l-6 12v6h-4v-6z" fill="#8ef4ff" />
-              <path d="M11 36c4-2 7-2 11 0s7 2 11 0 5-2 7-1" fill="none" stroke="#ffa458" stroke-width="1.7" stroke-linecap="round" />
+            <svg width="42" height="42" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round">
+              <path d="M5 28h33l-5 7H11zM8 27V17h9v10M21 27V6h4l11 7H21m12 0v7"/>
+              <path stroke="#54d4cc" d="M2 39q5-4 10 0t10 0 10 0 10 0M29 20h8v4h-8z"/>
             </svg>
           </div>
           <div class="brand-copy">
             <div class="brand-title">徐州港 <i>·</i> 顺堤河作业区</div>
-          <div class="brand-sub">XUZHOU PORT / SUNDI RIVER TERMINAL <span>· 数字运营中枢 v1.2</span></div>
+            <div class="brand-sub">XUZHOU PORT <span>/</span> 生产调度仿真系统</div>
           </div>
         </div>
 
         <div class="top-center">
           <div class="clock-block">
-            <div class="clock-meta"><span class="tick-dot"></span> SIM CLOCK <span id="sim-shift">早班</span></div>
+            <div class="clock-meta"><span class="tick-dot"></span> 仿真时钟 <span id="sim-shift">早班</span></div>
             <div class="clock-main"><span id="sim-clock">08:00:00</span><span id="sim-speed-label">×4</span></div>
           </div>
           <div class="speed-group" id="speed-group" title="仿真速度">
@@ -69,7 +57,6 @@
         </div>
 
         <div class="top-right">
-          <div class="perf-chip"><span class="dot green"></span><span id="fps">-- FPS</span></div>
           <div class="time-group" id="time-group" title="光照场景">
             <button data-time="day" class="active">白昼</button>
             <button data-time="dusk">黄昏</button>
@@ -77,15 +64,14 @@
           </div>
             <button id="btn-quality" class="btn-ghost" title="画质模式 · 自动（按帧率自适应渲染比例）">画质 · 自动</button>
           <button id="btn-settings" class="btn-ghost"><span class="key-dot"></span>API 设置</button>
-          <button id="btn-fullscreen" class="btn-ghost" title="全屏">⛶</button>
+          <button id="btn-fullscreen" class="btn-ghost" title="全屏"><i data-icon="expand"></i></button>
         </div>
       </header>
 
       <!-- left rail -->
       <aside id="left-panel" class="panel">
         <div class="panel-head">
-          <div><span class="panel-kicker">LIVE OPERATIONS</span><h2>运营总览</h2></div>
-          <div class="panel-head-right"><span class="pulse-dot"></span>LIVE</div>
+          <h2><i data-icon="chart"></i>运营总览</h2><span class="mini-tag" id="shift-tag">班次仿真</span>
         </div>
         <div class="kpi-grid">
           <div class="kpi-card">
@@ -94,14 +80,14 @@
             <div class="kpi-foot"><span id="kpi-ships-sub">装船 0 · 锚泊 0</span></div>
           </div>
           <div class="kpi-card accent">
-            <div class="kpi-label">装船平均进度</div>
+            <div class="kpi-label">平均装船进度</div>
             <div class="kpi-value"><span id="kpi-progress">0</span><small>%</small></div>
             <div class="kpi-foot"><span id="kpi-progress-sub">装船机作业 0 台</span></div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">今日装船量</div>
+            <div class="kpi-label">累计装船量</div>
             <div class="kpi-value"><span id="kpi-loaded">0</span><small>t</small></div>
-            <div class="kpi-foot"><span>已累计装载</span></div>
+            <div class="kpi-foot"><span>含预置作业量</span></div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">堆场库存</div>
@@ -109,42 +95,45 @@
             <div class="kpi-foot"><span>10 个煤炭堆场</span></div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">卡车在场</div>
+            <div class="kpi-label">在场车辆</div>
             <div class="kpi-value"><span id="kpi-trucks">0</span><small>辆</small></div>
             <div class="kpi-foot"><span id="kpi-trucks-sub">已出场 0 / 计划 0</span></div>
           </div>
           <div class="kpi-card">
-            <div class="kpi-label">作业栈深度</div>
+            <div class="kpi-label">待执行任务</div>
             <div class="kpi-value"><span id="kpi-stack">0</span><small>项</small></div>
             <div class="kpi-foot"><span>LIFO 调度队列</span></div>
           </div>
         </div>
 
         <div class="section-head">
-          <h3>船舶计划与动态</h3>
-          <span class="mini-tag">AUTO PLAN</span>
+          <h3><i data-icon="ship"></i>船舶计划 <span id="vessel-count"></span></h3>
+          <select id="ship-filter" aria-label="筛选船舶"><option value="all">全部状态</option><option value="alongside">在泊</option><option value="waiting">进港 / 待泊</option><option value="planned">计划到港</option></select>
         </div>
         <div id="ship-list" class="scroll-list ship-list"></div>
-
-        <div class="left-foot">
-          <div class="legend-row"><span class="legend-dot loading"></span>装船中 <span class="legend-dot berthed"></span>靠泊 <span class="legend-dot inbound"></span>进港/待泊 <span class="legend-dot planned"></span>计划</div>
-          <div class="live-ticker"><span class="ticker-tag">最新</span><span id="left-latest">等待调度事件…</span></div>
-        </div>
       </aside>
 
       <!-- right rail -->
       <aside id="right-panel" class="panel">
         <div class="panel-head">
-          <div><span class="panel-kicker">DISPATCH COPILOT</span><h2>智能调度</h2></div>
+          <h2><i data-icon="radio"></i>调度中心</h2>
           <div class="ai-badge" id="ai-mode-badge"><span class="ai-orb"></span><span id="ai-badge-text">规则引擎 + DeepSeek Flash</span></div>
         </div>
         <div class="tabs" id="right-tabs">
-          <button class="tab-btn active" data-tab="chat"><span>01</span>调度对话</button>
-          <button class="tab-btn" data-tab="bill"><span>02</span>标准账单</button>
-          <button class="tab-btn" data-tab="yard"><span>03</span>堆场 · 设备</button>
+          <button class="tab-btn active" data-tab="monitor">作业监控</button>
+          <button class="tab-btn" data-tab="yard">堆场设备</button>
+          <button class="tab-btn" data-tab="chat">调度对话</button>
+          <button class="tab-btn" data-tab="bill">标准账单</button>
         </div>
-
-        <section id="tab-chat" class="tab-pane active">
+        <section id="tab-monitor" class="tab-pane active">
+          <div class="section-head"><h3>装船泊位</h3><span id="occupied"></span></div>
+          <div id="berths"></div>
+          <div class="section-head"><h3>装船机作业</h3><span>煤源 / 皮带线 / 泊位</span></div>
+          <div id="runs"></div>
+          <div class="section-head"><h3>调度记录</h3><button id="warnings" aria-pressed="false">仅异常</button></div>
+          <div id="events"></div>
+        </section>
+        <section id="tab-chat" class="tab-pane">
           <div class="ai-strip">
             <div class="ai-strip-left">
               <span class="signal-bars"><i></i><i></i><i></i><i></i></span>
@@ -204,7 +193,7 @@
         </section>
 
         <section id="tab-yard" class="tab-pane">
-          <div class="pane-title">堆场库存 <span class="title-en">YARD INVENTORY</span></div>
+          <div class="pane-title">堆场库存 <span class="title-en">相对初始库存 · 点击定位</span></div>
           <div id="yard-list" class="yard-list"></div>
           <div class="pane-title equip-title">港口设备 <span class="title-en">EQUIPMENT</span></div>
           <div id="equipment-list" class="equipment-list"></div>
@@ -214,7 +203,7 @@
       <!-- bottom control bar -->
       <footer id="bottombar">
         <div class="cam-group" id="cam-group">
-          <span class="bar-label">CAM</span>
+          <i data-icon="camera"></i>
           <button data-camera="overview" class="active">全景</button>
           <button data-camera="quay">码头</button>
           <button data-camera="yard">堆场</button>
@@ -224,14 +213,11 @@
           <button data-camera="containers">集装箱</button>
         </div>
         <div class="bar-actions">
-          <button id="btn-autorotate" class="btn-bar">环绕</button>
-          <button id="btn-reset" class="btn-bar danger">重置场景</button>
+          <button id="btn-autorotate" class="btn-bar"><i data-icon="orbit"></i>环绕</button>
+          <button id="btn-reset" class="btn-bar danger"><i data-icon="reset"></i>重置场景</button>
         </div>
-        <div class="ticker-wrap">
-          <span class="ticker-label">EVENT STREAM</span>
-          <div class="ticker-viewport"><div id="log-ticker" class="ticker-track">系统就绪。</div></div>
-        </div>
-        <div class="stats-chip" title="渲染统计"><span id="stat-info">MESH 0 · TRI 0</span></div>
+        <div class="ticker-wrap"><i data-icon="bell"></i><span id="log-ticker">系统就绪</span></div>
+        <div class="stats-chip"><span id="stat-info"></span><span id="fps">-- FPS</span></div>
       </footer>
 
       <!-- object inspector -->
@@ -291,9 +277,9 @@
               <path d="M44 43h10l6 14 6-14h10l-12 25v13h-8V68z" fill="#9af5ff" />
             </svg>
           </div>
-          <div class="loading-kicker">XUZHOU PORT · SUNDI RIVER TERMINAL</div>
+          <div class="loading-kicker">XUZHOU PORT · SHUNDIHE TERMINAL</div>
           <h1>数字运营中枢</h1>
-          <div class="loading-sub">港口实景建模 · 栈式调度引擎 · DeepSeek Flash 协同</div>
+          <div class="loading-sub">顺堤河作业区 · 生产调度仿真</div>
           <div class="loading-bar"><i id="loading-bar"></i></div>
           <div class="loading-row"><span id="loading-text">正在初始化…</span><span id="loading-pct">0%</span></div>
           <div id="loading-error" class="loading-error"></div>

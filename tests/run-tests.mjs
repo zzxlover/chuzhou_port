@@ -285,5 +285,56 @@ test("simulation remains stable for 10 further minutes with no NaN", () => {
   }
 });
 
+test("a ship loads from the current lot and live route changes on reassignment", () => {
+  const sim = new PortSim(world, {demo:true});
+  const loader = sim.loaders.find(l => l.id === "L2");
+  const ship = sim.shipById.get(loader.shipId);
+  assert.equal(sim.transferFor(loader).yard, "Y1");
+  assert.ok(sim.reassignCoal("Y7", ship.id, 100).ok);
+  sim.tick(0.1);
+  const route = sim.transferFor(loader);
+  assert.equal(route.yard, "Y7");
+  assert.equal(route.stacker, "D4");
+  assert.equal(route.line, "P3");
+  assert.equal(route.running, true);
+  assert.equal(sim.stackerStates[3].activeYard, "Y7");
+  assert.deepEqual(sim.getSnapshot().loaders[1].transfer, route);
+  assert.equal(route.berth, "B5");
+});
+
+test("pausing a supply machine stops its own outbound tonnage and resumes cleanly", () => {
+  const sim = new PortSim(world, {demo:true});
+  const l = sim.loaders.find(l => l.id === "L2");
+  const ship = sim.shipById.get(l.shipId);
+  const other = sim.shipById.get(sim.loaders[2].shipId);
+  const initial = ship.loadedTons, second = other.loadedTons;
+  const yard = sim.yardById.get("Y1");
+  const shipped = yard.shipped;
+  sim.setPaused("D1",true);
+  sim.tick(0.5);
+  assert.equal(ship.loadedTons, initial);
+  assert.equal(yard.shipped, shipped);
+  assert.ok(other.loadedTons > second);
+  assert.equal(sim.transferFor(l).running, false);
+  sim.setPaused("D1",false);
+  sim.tick(0.5);
+  assert.ok(ship.loadedTons > initial);
+  assert.equal(ship.loadedTons-initial, yard.shipped-shipped);
+  sim.setPaused(l.id,true);
+  assert.equal(sim.transferFor(l).running, false);
+});
+
+test("one time step cannot cross into a paused batch", () => {
+  const sim = new PortSim(world, {demo:true});
+  const l = sim.loaders[1], ship = sim.shipById.get(l.shipId);
+  const initial = ship.loadedTons;
+  sim.setPaused("D1",true);
+  assert.ok(sim.reassignCoal("Y7",ship.id,2).ok);
+  sim.tick(0.5);
+  assert.equal(ship.loadedTons,initial+2);
+  assert.equal(sim.transferFor(l).yard,"Y1");
+  assert.equal(sim.transferFor(l).stopped,true);
+});
+
 console.log(`\n${passed}/${results.length} tests passed`);
 if (results.some((r) => !r.ok)) process.exit(1);

@@ -1,5 +1,6 @@
 // Three.js presentation layer: loads the Blender-built assets, animates all
 // actors from the PortSim state, handles picking/camera/lighting and HTML labels.
+import { Terminal, addEquipmentLOD } from "./Terminal.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -41,26 +42,26 @@ function lowPixelRatio() {
 const LIGHT_PRESETS = {
   day: {
     label: "白昼",
-    elevation: 30,
+    elevation: 39,
     azimuth: 215,
     turbidity: 1.8,
     rayleigh: 1.05,
     mieCoefficient: 0.0022,
     mieDirectionalG: 0.82,
     sunColor: 0xfff2dd,
-    sunIntensity: 3.0,
+    sunIntensity: 3.4,
     hemiSky: 0xbcdcff,
     hemiGround: 0x4a3e32,
-    hemiIntensity: 0.5,
+    hemiIntensity: 1.02,
     fillColor: 0x8fb7ff,
-    fillIntensity: 0.25,
-    exposure: 0.5,
+    fillIntensity: 0.48,
+    exposure: 0.82,
     fogColor: 0xa9c3d6,
-    fogNear: 2500,
-    fogFar: 15000,
-    waterColor: 0x16506a,
-    waterRough: 0.12,
-    envIntensity: 0.38,
+    fogNear: 820,
+    fogFar: 3900,
+    waterColor: 0x2e6362,
+    waterRough: 0.41,
+    envIntensity: 0.54,
   },
   dusk: {
     label: "黄昏",
@@ -100,7 +101,7 @@ const LIGHT_PRESETS = {
     hemiIntensity: 0.26,
     fillColor: 0x4260a4,
     fillIntensity: 0.12,
-    exposure: 0.46,
+    exposure: 0.7,
     fogColor: 0x070d18,
     fogNear: 1400,
     fogFar: 6500,
@@ -163,7 +164,7 @@ export class PortScene {
   async init() {
     const { container } = this;
     const renderer = new THREE.WebGLRenderer({
-      antialias: false,
+      antialias: true,
       powerPreference: "high-performance",
       // Standard depth is noticeably faster than logarithmicDepthBuffer on
       // integrated GPUs (early-Z stays available). A near plane of 2 m keeps
@@ -251,7 +252,7 @@ export class PortScene {
       roughness: 0.14,
       metalness: 0.28,
       normalMap: waterNormal || null,
-      normalScale: new THREE.Vector2(0.62, 0.62),
+      normalScale: new THREE.Vector2(0.32, 0.32),
       envMapIntensity: 0.8,
     });
     this.waterMat = waterMat;
@@ -286,6 +287,7 @@ export class PortScene {
         this.worldScene = gltf.scene;
         scene.add(gltf.scene);
       } else {
+        if (["shiploader","stacker","gantry"].includes(key)) addEquipmentLOD(gltf.scene);
         this._prepTemplate(gltf.scene);
         this.templates[key] = gltf.scene;
       }
@@ -302,6 +304,8 @@ export class PortScene {
         }
       });
     }
+    this.showFlow = true;
+    this.terminal = new Terminal(scene, this.world, this.worldScene);
     this.applyLightPreset("day");
     this._bindPointer();
     window.addEventListener("resize", () => this.resize());
@@ -355,7 +359,12 @@ export class PortScene {
         for (const m of mats) {
           if (m.map) m.map.anisotropy = this.maxAniso;
           m.envMapIntensity = 0.6;
-          if (m.name === "Coal_Pile") m.side = THREE.DoubleSide;
+          if (m.name === "Coal_Pile") {
+            m.side = THREE.DoubleSide;
+            m.color.setRGB(2.5,2.7,3.1);
+            m.roughness = 0.72;
+          }
+          if (m.name === "Ground_Farmland") m.color.setRGB(0.83,0.72,0.88);
         }
         o.material.needsUpdate = true;
       }
@@ -533,9 +542,22 @@ export class PortScene {
   }
 
   setCameraPreset(name, duration = 1.1) {
+    this.focusedYard = null;
     const preset = (this.world.cameras && this.world.cameras[name]) || null;
     if (!preset) return;
     this.flyTo(new THREE.Vector3(...preset.pos), new THREE.Vector3(...preset.target), duration);
+  }
+
+  focusBerth(id) {
+    const b = this.world.berths.find(b => b.id === id);
+    if (b) this.flyTo(new THREE.Vector3(b.x+58,55,-105), new THREE.Vector3(b.x,4,5));
+  }
+
+  focusYard(id) {
+    const row = this.world.yard.strips.find(s => s.id === id);
+    if (!row) return;
+    this.focusedYard = id;
+    this.flyTo(new THREE.Vector3(765,100,row.v_mid-145), new THREE.Vector3(575,5,row.v_mid));
   }
 
   flyTo(position, target, duration = 1.0) {
@@ -576,7 +598,10 @@ export class PortScene {
     ray.setFromCamera(ndc, this.camera);
     const roots = [];
     for (const wrap of this.actors.values()) if (wrap.root.visible) roots.push(wrap.root);
-    const hits = ray.intersectObjects(roots, true);
+    const hits = ray.intersectObjects(roots, true).filter(hit => {
+      for (let node=hit.object; node; node=node.parent) if (!node.visible) return false;
+      return true;
+    });
     if (!hits.length) {
       this.onSelect(null);
       return;
@@ -695,7 +720,13 @@ export class PortScene {
       nodes.trolley = root.getObjectByName("Trolley");
       nodes.spreader = root.getObjectByName("Spreader");
     }
-    const wrap = { key, kind, id, root, nodes };
+    // Fixed equipment is always present. Unlike vehicles it has no spawn event.
+    root.visible = true;
+    const levels = [];
+    root.traverse(o => {
+      if (o.name === "distant" || o.name === "detailed") levels.push(o);
+    });
+    const wrap = { key, kind, id, root, nodes, levels };
     this.actors.set(key, wrap);
     return wrap;
   }
@@ -705,12 +736,14 @@ export class PortScene {
       this.scene.remove(wrap.root);
     }
     this.actors.clear();
-    for (const el of this.labels.values()) el.el.remove();
+    for (const el of this.labels.values()) el.remove();
     this.labels.clear();
     this.gantryPhases = {};
     this.selection = null;
     this.selectionRing.visible = false;
     this._equipmentInit = false;
+    this.terminal.nextUpdate = -Infinity;
+    this.focusedYard = null;
     this.ensureActors(engine, true);
   }
 
@@ -754,7 +787,7 @@ export class PortScene {
     if (kind === "ship") {
       const s = engine.shipById.get(key);
       if (!s || !s.visible) return null;
-      return { position: new THREE.Vector3(s.u, (this.world.coordinate_system.water_y || -1.4) + 0.07, s.v), radius: 42, ellipse: 1.0, target: new THREE.Vector3(s.u, 4, s.v), distance: 190 };
+      return { position: new THREE.Vector3(s.u, (this.world.coordinate_system.water_y || -1.4) + 0.07, s.v), radius: 10, ellipse: 4.1, target: new THREE.Vector3(s.u, 4, s.v), distance: 190 };
     }
     if (kind === "truck") {
       const t = engine.truckById.get(key);
@@ -795,6 +828,8 @@ export class PortScene {
     const dir = this.camera.position.clone().sub(info.target).normalize();
     if (!Number.isFinite(dir.x)) dir.set(1, 0.6, 1).normalize();
     // bias toward the water/camera side for a nice framing
+    if (id.startsWith("loader:")) dir.set(0.82,0.48,-1).normalize();
+    if (id.startsWith("ship:")) dir.set(0.5,0.47,-1).normalize();
     const pos = info.target.clone().addScaledVector(dir, info.distance);
     pos.y = Math.max(pos.y, info.target.y + info.distance * 0.35);
     this.flyTo(pos, info.target.clone(), 0.95);
@@ -803,7 +838,7 @@ export class PortScene {
   // ----------------------------------------------------------------- update
   update(engine, dtSim, dtReal) {
     if (!this._ready) return;
-    this.realTime += dtReal;
+    if (dtSim > 0) this.realTime += dtReal;
     this.ensureActors(engine);
     // camera fly-to tween
     if (this.cameraTween) {
@@ -816,6 +851,11 @@ export class PortScene {
     }
     this.controls.update();
     this._updateWorldDetail();
+    for (const actor of this.actors.values()) {
+      if (!actor.levels) continue;
+      const near = this.camera.position.distanceToSquared(actor.root.position) < 300*300;
+      for (const level of actor.levels) level.visible = near === (level.name === "detailed");
+    }
     if (this.waterNormal) {
       this.waterNormal.offset.x = (this.waterNormal.offset.x + dtReal * 0.008) % 1;
       this.waterNormal.offset.y = (this.waterNormal.offset.y + dtReal * 0.003) % 1;
@@ -911,40 +951,29 @@ export class PortScene {
       const wrap = this.actors.get(`loader:${l.id}`);
       if (!wrap) continue;
       wrap.root.position.set(l.x, l.y ?? 0.145, l.railV);
-      let yaw = l.manualYaw || 0;
+      let yaw = Math.PI + (l.manualYaw || 0);
       if (l.shipId) {
         const ship = engine.shipById.get(l.shipId);
         if (ship) {
-          const bx = engine.berthX[ship.plannedBerth] ?? ship.u;
-          yaw += Math.atan2(bx - l.x, -26.0);
+          yaw = Math.atan2(ship.u - l.x, ship.v - l.railV) + (l.manualYaw || 0);
         }
       }
       const pitch = (l.state === "loading" ? 0.295 : l.state === "to_ship" ? 0.19 : -0.025) + (l.manualBoom || 0);
-      if (wrap.nodes.slew) wrap.nodes.slew.rotation.y = dampAngle(wrap.nodes.slew.rotation.y, yaw, 2.8, dtReal);
-      if (wrap.nodes.boom) wrap.nodes.boom.rotation.x = damp(wrap.nodes.boom.rotation.x, pitch, 2.4, dtReal);
+      if (wrap.nodes.slew) wrap.nodes.slew.rotation.y = wrap.posed ? dampAngle(wrap.nodes.slew.rotation.y, yaw, 2.8, dtReal) : yaw;
+      if (wrap.nodes.boom) wrap.nodes.boom.rotation.x = wrap.posed ? damp(wrap.nodes.boom.rotation.x, pitch, 2.4, dtReal) : pitch;
+      wrap.posed = true;
     }
     // ---- stackers ----
     for (const s of engine.stackerStates) {
       const wrap = this.actors.get(`stacker:${s.id}`);
       if (!wrap) continue;
       wrap.root.position.set(s.x, s.y ?? 0.16, s.v);
-      let activeYard = null;
-      for (const ship of engine.ships) {
-        if (!["berthed", "loading"].includes(ship.status)) continue;
-        for (const lot of ship.cargoStack) if (s.yards.includes(lot.yardId)) { activeYard = lot.yardId; break; }
-        if (activeYard) break;
-      }
-      if (!activeYard) {
-        for (const t of engine.trucks) {
-          if (["to_hopper", "queued", "to_bay", "unloading"].includes(t.status) && s.yards.includes(t.plannedYard)) { activeYard = t.plannedYard; break; }
-        }
-      }
-      let yaw = (s.manualYaw || 0);
-      if (s.active) yaw += activeYard === s.yards[0] ? Math.PI : 0;
-      const pitch = (s.active ? 0.17 : 0.02) + (s.manualBoom || 0);
-      if (wrap.nodes.slew) wrap.nodes.slew.rotation.y = dampAngle(wrap.nodes.slew.rotation.y, yaw, 1.6, dtReal);
-      if (wrap.nodes.boom) wrap.nodes.boom.rotation.x = damp(wrap.nodes.boom.rotation.x, pitch, 1.8, dtReal);
-      if (wrap.nodes.wheel) wrap.nodes.wheel.rotation.x += dtReal * (s.active && !s.paused ? 2.2 : 0.10);
+      const yaw = (s.manualYaw || 0) + (s.activeYard === s.yards[0] ? Math.PI : 0);
+      const pitch = (s.active ? 0.08 : -0.13) + (s.manualBoom || 0);
+      if (wrap.nodes.slew && !s.paused) wrap.nodes.slew.rotation.y = wrap.posed ? dampAngle(wrap.nodes.slew.rotation.y, yaw, 1.6, dtReal) : yaw;
+      if (wrap.nodes.boom && !s.paused) wrap.nodes.boom.rotation.x = wrap.posed ? damp(wrap.nodes.boom.rotation.x, pitch, 1.8, dtReal) : pitch;
+      wrap.posed = true;
+      if (dtSim > 0 && s.active && wrap.nodes.wheel) wrap.nodes.wheel.rotation.x += dtReal * 2.2;
     }
     // ---- gantries (ambient container handling) ----
     for (const g of engine.gantries) {
@@ -966,6 +995,7 @@ export class PortScene {
     } else {
       this.selectionRing.visible = false;
     }
+    this.terminal.update(engine, this.showFlow, this.camera);
     // ---- labels ----
     this.labelTimer -= dtReal;
     if (this.labelTimer <= 0) {
@@ -984,117 +1014,108 @@ export class PortScene {
     this.renderer.render(this.scene, this.camera);
   }
 
-  _labelHtmlShip(s) {
-    const pct = Math.round(Math.min(1, s.loadedTons / Math.max(1, s.demand)) * 100);
-    const st = s.status === "loading" ? `${pct}%` : s.status === "berthed" ? "靠泊" : s.status === "inbound_berth" ? "进港" : s.status === "waiting" || s.status === "to_anchor" ? "待泊" : s.status === "loaded" ? "完船" : s.status === "departing" ? "离港" : s.status === "scheduled" ? "计划" : s.status;
-    return `<span class="lbl-title">${s.alias} · ${s.name}</span><span class="lbl-sub">${st}${s.status === "loading" ? ` · ${Math.round(s.loadedTons)}/${Math.round(s.demand)}t` : ""}</span><span class="lbl-bar"><i style="width:${pct}%"></i></span>`;
-  }
-
   _updateLabels(engine) {
-    if (!this.labelLayer) return;
+    if (!this.labelLayer || this.labelLayer.hidden) return;
+    const width = this.container.clientWidth, height = this.container.clientHeight;
+    const aerial = this.camera.position.y > 490;
     const candidates = [];
-    const waterY = this.world.coordinate_system.water_y ?? -1.4;
+    const add = (id, type, label, x, y, z, rank, action) => {
+      const point = new THREE.Vector3(x,y,z);
+      const d = this.camera.position.distanceTo(point);
+      if (d > 2350 || (type === "worker" && d > 170)) return;
+      point.project(this.camera);
+      if (Math.abs(point.z)>1 || Math.abs(point.x)>1 || Math.abs(point.y)>1) return;
+      const selected = id === this.selection;
+      candidates.push({id,type,label,x:(point.x+1)*width/2,y:(1-point.y)*height/2,
+        rank:selected ? 999 : rank, action, selected});
+    };
+    const shipFlow = new Map();
+    for (const l of engine.loaders) {
+      const f = engine.transferFor(l);
+      if (f.shipId) shipFlow.set(f.shipId,f);
+      if (aerial && f.running && this.showFlow) {
+        const m = engine.stackerStates.find(m => m.id === f.stacker);
+        const row = this.world.yard.strips.find(row => row.id === f.yard);
+        add("source:"+l.id,"flow",f.yard+" → "+f.line+" → "+l.id,
+          m.x,14,row.v_mid,88,()=>this.onSelect("loader:"+l.id));
+      }
+      if (!aerial || this.selection === "loader:"+l.id) {
+        add("loader:"+l.id,"equipment",l.id+" 装船机 · "+f.label,l.x,26,l.railV,72);
+      }
+    }
     for (const s of engine.ships) {
       if (!s.visible) continue;
-      const prio = s.status === "loading" ? 900 : s.status === "berthed" ? 880 : s.status === "inbound_berth" ? 860 : s.status === "waiting" || s.status === "to_anchor" ? 820 : 700;
-      candidates.push({ id: `sel:ship:${s.id}`, cls: "label-ship", html: this._labelHtmlShip(s), x: s.u, y: waterY + 17.4, z: s.v, maxDist: 5200, always: true, w: 170, h: 60, prio });
+      const f = shipFlow.get(s.id);
+      const pct = Math.round(s.loadedTons/Math.max(1,s.demand)*100);
+      const status = f?.stopped || s.paused ? "暂停" : s.waitingMaterial ? "待料" :
+        s.status === "loading" ? pct+"%" : s.status === "berthed" ? "靠泊" :
+        s.status === "loaded" ? "完船" : s.status === "departing" ? "离港" :
+        s.status === "inbound_berth" ? "进港" : "待泊";
+      if (!aerial || s.berth || this.selection === "ship:"+s.id)
+        add("ship:"+s.id,"vessel",(s.berth || s.alias)+" · "+status,s.u,6,s.v,s.berth ? 94 : 78);
     }
-    for (const t of engine.trains) {
-      if (!t.visible) continue;
-      const st = t.status === "unloading" ? `翻卸 ${Math.round(t.unloadProgress * 100)}%` : t.status === "inbound" ? "进港" : "出场";
-      candidates.push({ id: `sel:train:${t.id}`, cls: "label-train", html: `<span class="lbl-title">${t.id}</span><span class="lbl-sub">${st}</span>`, x: t.u, y: (this.world.rail?.rail_y ?? 0.44) + 9.2, z: t.v, maxDist: 3200, w: 86, h: 38, prio: 800 });
-    }
-    for (const l of engine.loaders) {
-      const ship = l.shipId ? engine.shipById.get(l.shipId) : null;
-      const st = l.state === "loading" ? `装船 ${ship ? ship.alias : ""}` : l.state === "to_ship" ? "移动对位" : "待命";
-      candidates.push({ id: `sel:loader:${l.id}`, cls: "label-equip", html: `<span class="lbl-title">${l.id} 装船机</span><span class="lbl-sub">${st}</span>`, x: l.x, y: 28.2, z: l.railV, maxDist: 2300, w: 122, h: 38, prio: 640 });
-    }
-    for (const s of engine.stackerStates) {
-      candidates.push({ id: `sel:stacker:${s.id}`, cls: "label-equip", html: `<span class="lbl-title">${s.id} 斗轮堆取料机</span><span class="lbl-sub">${s.active ? "取料中" : "待命"}</span>`, x: s.x, y: 23.4, z: s.v, maxDist: 2300, w: 138, h: 38, prio: s.active ? 460 : 400 });
-    }
-    for (const g of engine.gantries) {
-      candidates.push({ id: `sel:gantry:${g.id}`, cls: "label-equip", html: `<span class="lbl-title">${g.id} 轨道吊</span><span class="lbl-sub">自动作业</span>`, x: g.x, y: 29.4, z: g.v, maxDist: 1700, w: 100, h: 38, prio: 340 });
-    }
-    for (const w of engine.workers) {
-      if (!w.visible) continue;
-      const st = w.status === "walking" ? "行进" : w.assigned ? "值守" : "待命";
-      candidates.push({ id: `sel:worker:${w.id}`, cls: "label-worker", html: `<span class="lbl-title">${w.role} · ${w.name.split(" ")[0]}</span><span class="lbl-sub">${st}</span>`, x: w.u, y: 2.25, z: w.v, maxDist: 280, w: 96, h: 30, prio: 300 });
-    }
-    for (const b of this.world.berths) {
-      candidates.push({ id: `berth:${b.id}`, cls: "label-berth", html: `<span class="lbl-title">${b.id}</span>`, x: b.x, y: 3.4, z: 2.6, maxDist: 720, w: 38, h: 22, prio: 120 });
-    }
-    const width = this.container.clientWidth || window.innerWidth;
-    const height = this.container.clientHeight || window.innerHeight;
-    const camPos = this.camera.position;
-    const v = new THREE.Vector3();
-    const used = new Set();
-    // Reserve the HUD-free central area so labels do not disappear behind panels.
-    const safe = { l: 336, r: width - 404, t: 78, b: height - 68 };
-    const lp = document.getElementById("left-panel");
-    const rp = document.getElementById("right-panel");
-    const tb = document.getElementById("topbar");
-    const bb = document.getElementById("bottombar");
-    if (lp && lp.offsetParent !== null) safe.l = Math.max(safe.l, lp.getBoundingClientRect().right + 6);
-    if (rp && rp.offsetParent !== null) safe.r = Math.min(safe.r, rp.getBoundingClientRect().left - 6);
-    if (tb && tb.offsetParent !== null) safe.t = tb.getBoundingClientRect().bottom + 8;
-    if (bb && bb.offsetParent !== null) safe.b = bb.getBoundingClientRect().top - 8;
-    if (safe.r - safe.l < 260) { safe.l = 8; safe.r = width - 8; }
-    if (safe.b - safe.t < 200) { safe.t = 8; safe.b = height - 8; }
-    if (this.selection) {
-      for (const c of candidates) if (c.id === "sel:" + this.selection) c.prio = 10000;
-    }
-    candidates.sort((a, b) => b.prio - a.prio);
-    const placed = [];
-    for (const c of candidates) {
-      v.set(c.x, c.y, c.z);
-      const dist = camPos.distanceTo(v);
-      let show = c.always || dist < c.maxDist;
-      let px = 0, py = 0;
-      if (show) {
-        v.project(this.camera);
-        px = (v.x * 0.5 + 0.5) * width;
-        py = (-v.y * 0.5 + 0.5) * height;
-        if (v.z > 1 || v.z < -1 || px < -100 || px > width + 100 || py < -60 || py > height + 80) show = false;
+    if (aerial) {
+      for (const [id,name,x,z] of [["rail","铁路卸车站",528,770],["yard","煤炭堆场",810,545],
+        ["containers","集装箱区",840,120],["campus","办公区",912,995],["quay","装船码头",160,15]]) {
+        add("zone:"+id,"zone",name,x,12,z,60,()=>document.querySelector('[data-camera="'+id+'"]').click());
       }
-      let dy = 0;
-      if (show) {
-        let ok = false;
-        for (const shift of [0, -34, 34, -68, 68, -102, 102, -136, 136]) {
-          const yAnchor = py + shift;
-          const rect = { x1: px - c.w / 2, x2: px + c.w / 2, y1: yAnchor - c.h, y2: yAnchor };
-          if (rect.x1 < safe.l || rect.x2 > safe.r || rect.y1 < safe.t || rect.y2 > safe.b) continue;
-          let hit = false;
-          for (const o of placed) {
-            if (rect.x1 < o.x2 + 5 && rect.x2 + 5 > o.x1 && rect.y1 < o.y2 + 4 && rect.y2 + 4 > o.y1) { hit = true; break; }
-          }
-          if (!hit) { placed.push(rect); dy = shift; ok = true; break; }
+    } else {
+      for (const m of engine.stackerStates) {
+        add("stacker:"+m.id,"equipment",m.id+" · "+m.operation,m.x,20,m.v,m.active ? 81 : 50);
+      }
+      if (this.camera.position.y > 70) {
+        for (const row of this.world.yard.strips) {
+          const yard = engine.yardById.get(row.id);
+          const focus = this.focusedYard === row.id;
+          add("yard:"+row.id,focus ? "flow" : "yard",row.id+" · "+Math.round(yard.stock)+" t",
+            590,14,row.v_mid,focus ? 98 : 30,()=>this.focusYard(row.id));
         }
-        if (!ok) show = false;
       }
-      let rec = this.labels.get(c.id);
-      if (!rec) {
-        const el = document.createElement("div");
-        el.className = "world-label " + c.cls;
+      for (const g of engine.gantries) add("gantry:"+g.id,"equipment",g.id+" 轨道吊",g.x,29,g.v,48);
+      for (const w of engine.workers) if (w.visible) add("worker:"+w.id,"worker",w.role,w.u,2.5,w.v,20);
+      for (const t of engine.trains) if (t.visible) add("train:"+t.id,"equipment",t.id+" · "+
+        (t.status==="unloading" ? "翻卸 "+Math.round(t.unloadProgress*100)+"%" : t.status==="exiting" ? "出场" : "进港"),t.u,9,t.v,82);
+    }
+    const used = new Set(), rects = [];
+    for (const c of candidates.sort((a,b) => b.rank-a.rank)) {
+      const w = Math.min(176,21+Array.from(c.label).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?13:7.6),0));
+      const below = c.type === "vessel";
+      const top = c.y + (below ? 18 : -44);
+      const rect = {l:c.x-w/2,r:c.x+w/2,t:below ? c.y : top,b:below ? top+28 : c.y};
+      if (rect.l<5 || rect.r>width-5 || rect.t<56 || rect.b>height-10) continue;
+      const overlaps = (r) => rects.some(o => r.l<o.r+3 && r.r+3>o.l && r.t<o.b+2 && r.b+2>o.t);
+      let shift = 0;
+      if (overlaps(rect)) {
+        if (!below) continue;
+        // Stagger neighbouring berth readouts with a continuous anchor line.
+        shift = 33;
+        rect.t = top+shift;
+        rect.b += shift;
+        if (rect.b>height-10 || overlaps(rect)) continue;
+      }
+      rects.push(rect);
+      let el = this.labels.get(c.id);
+      if (!el) {
+        el = document.createElement("button");
         this.labelLayer.appendChild(el);
-        rec = { el, html: null, cls: null };
-        this.labels.set(c.id, rec);
+        this.labels.set(c.id,el);
       }
-      if (rec.cls !== c.cls) { rec.el.className = "world-label " + c.cls; rec.cls = c.cls; }
-      if (rec.html !== c.html) { rec.el.innerHTML = c.html; rec.html = c.html; }
-      rec.el.style.display = show ? "block" : "none";
-      if (show) {
-        rec.el.style.transform = `translate(-50%,-100%) translate3d(${px.toFixed(1)}px,${(py + dy).toFixed(1)}px,0)`;
-        used.add(c.id);
-      }
+      el.onclick = c.action || (()=>this.onSelect(c.id));
+      el.className = "world-label "+c.type+(c.selected?" selected":"");
+      // Bill identifiers, vessel aliases and names are user data.
+      if (el.textContent !== c.label) el.textContent = c.label;
+      el.style.transform = "translate3d("+Math.round(c.x)+"px,"+Math.round(top+shift)+"px,0) translateX(-50%)";
+      el.style.setProperty("--stem", (15+shift)+"px");
+      el.hidden = false;
+      used.add(c.id);
     }
-    for (const [id, rec] of this.labels) {
-      if (!used.has(id)) rec.el.style.display = "none";
-    }
+    for (const [id,el] of this.labels) if (!used.has(id)) el.hidden = true;
   }
 
   dispose() {
     for (const wrap of this.actors.values()) this.scene.remove(wrap.root);
     this.actors.clear();
+    this.terminal.dispose();
     this.renderer.dispose();
   }
 }
